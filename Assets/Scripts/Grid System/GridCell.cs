@@ -13,8 +13,7 @@ namespace GridSystem
 
         public override string ToString()
         {
-            return $"Cell [{IndexX}, {IndexY}]\nPos: {Position}";
+            return $"Cell [{IndexX}, {IndexY}]\nPos: {Position}\nType:{Type}";
         }
     }
-
 }
