@@ -122,6 +122,11 @@ namespace GridSystem
                 return CellType.WATER;
             }
 
+            if (cellAverageHeight < WaterLevel + settings.BeachHeight)
+            {
+                return CellType.SAND;
+            }
+
             bool isCliff = GetCellSlope(x,z) >= settings.CliffSlope;
 
             if (isCliff)

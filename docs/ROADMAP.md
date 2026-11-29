@@ -33,13 +33,15 @@ Sitnice koje su ostale: pravopis `currentlyHovored`, nema `IndexFormat.UInt32` n
 - ✅ Teren ide ispod 0: `Mathf.Lerp(minTerrainHeight, maxTerrainHeight, noiseValue)`. `Grid.WaterLevel = 0` je `const` (pravilo sveta).
 - ✅ `GetCellSlope(x, z)` = najviši − najniži ugao, bez alokacije (ugnežđeni `Mathf.Min`/`Mathf.Max` sa 2 argumenta).
 - ✅ `TerrainClassificationSettings` (`[Serializable]` klasa, polja `MountainHeight`, `CliffSlope`) živi u `GridSystem` i prosleđuje se `Initialize(settings)` → `ClassifyCell(x, z, settings)`.
-- ✅ `ClassifyCell` koristi **prosečnu** visinu ćelije. Pravila sada: voda → litica → planina → trava.
+- ✅ `ClassifyCell` koristi **prosečnu** visinu ćelije. Pravila sada: voda → pesak → litica → planina → trava.
 - ✅ Gizmo sfere obojene po tipu (`CellTypeColors.GetColor`), hover je žičana sfera u boji tipa + labela sa `Type`.
 
 **Ostalo:**
-- ⬜ `SAND`: polje `BeachHeight`, uslov `height < WaterLevel + BeachHeight`. **Odluka pre koda:** da li strma obala treba da bude pesak ili litica (redosled ta dva pravila).
+- ✅ `SAND`: polje `BeachHeight` (podrazumevano `0.3`) u `TerrainClassificationSettings`, uslov `cellAverageHeight < WaterLevel + settings.BeachHeight`, odmah posle vode, a pre litice. Strma obala je pesak.
+- ⬜ Sitnica: `[Min(0)]` na `BeachHeight` i `CliffSlope` (negativna vrednost tiho gasi pravilo).
 - ⬜ Patch noise za `GRAVEL`/`CLAY` (i eventualno `DIRT`): sopstveni offset iz `seededRandom`, izvučen **posle** postojećih `offsetX`/`offsetZ` (isti seed = isti svet). Offset se čuva u `Grid`, jer `ClassifyCell` mora da radi i posle izmene terena.
-- ⬜ Provera na više seedova. Granice se lakše podešavaju kad postoji boja terena (1.3).
+- ⬜ Provera na više seedova, na obojenom terenu (1.3 je gotov, commit `f881f12`). Čeka 1.4, jer se granice podešavaju na konačnom obliku terena.
+- ✅ Sitnica: `TryWorldPositionToCell` koristi `IsCellInside` umesto ponovljenog uslova.
 
 **Konačni redosled pravila** (prvo ispunjeno odlučuje): voda → pesak → litica → planina → šljunak/glina (noise) → trava/zemlja.
 
@@ -73,6 +75,26 @@ Koraci:
 **Usput naučeno:** granica u uslovu je uvek broj **ćelija** (`< Size`), a ne broj temena. Sva 4 suseda proveravaju se istom metodom, da greška ne može biti u samo jednoj grani. `try/catch` se ne koristi umesto provere granica.
 
 **Gotovo kad:** voda, pesak, trava i stena se jasno vide na terenu.
+
+### 1.4 Oblik terena za gameplay ⬜
+**Cilj:** mapa ima velike celine (ravnice za gradnju, jezera, brda), a ne sitne nasumične talase. Radi se **pre** 1.2 i pre provere na više seedova, jer granice klasifikacije (`BeachHeight`, `CliffSlope`, `MountainHeight`) zavise od oblika terena.
+
+**Zašto sada izgleda nasumično:** jedan sloj Perlina (jedna oktava), linearni `Lerp` (svaka visina je podjednako česta) i, ranije, velika frekvencija (`NoiseScale = 0.3`, brdo na ~3 ćelije).
+
+Koraci (od najjednostavnijeg):
+1. ✅ Manji `NoiseScale` (scena sada koristi `0.084` na gridu 100×100). Samo podešavanje.
+2. ⬜ **Kriva visine:** `AnimationCurve` u podešavanjima generisanja, `curve.Evaluate(noiseValue)` pre `Lerp`-a. Spljošten srednji deo krive pravi ravnice, a donji deo određuje količinu vode.
+3. ⬜ **Oktave (fBm):** petlja sabira više Perlina, svaki sa većom frekvencijom (`lacunarity`) i manjom jačinom (`persistence`), pa normalizuje rezultat nazad na 0..1. Daje krupan oblik i sitne detalje u isto vreme.
+4. ⬜ Ponovo podesiti granice klasifikacije na novom terenu.
+
+Pazi:
+- Podešavanja (`AnimationCurve`, broj oktava, `lacunarity`, `persistence`) ne žive u `Grid` (pravilo 5). Prosleđuju se kao argumenti `GenerateHeights`. Kad ih bude više, ima smisla da se izvuku u jednu `[Serializable]` klasu (npr. `TerrainGenerationSettings`), kao `TerrainClassificationSettings`.
+- `AnimationCurve.Evaluate` nije thread-safe. To nije problem dok se generiše na glavnoj niti.
+- Svaka oktava treba sopstveni offset iz `seededRandom`, izvučen **posle** postojećih `offsetX`/`offsetZ`, da isti seed i dalje daje isti svet.
+
+FastNoiseLite, više noise mapa (kontinentalnost, vlažnost) i biomi ostaju u Fazi 4.
+
+**Gotovo kad:** na više seedova postoje ravna područja dovoljno velika za gradnju, jezera različitih veličina i brda, a `CanBuild` (1.2) ima gde da vrati tačno.
 
 ---
 
@@ -129,6 +151,10 @@ Tutorijali i članci koje vredi pročitati pre ili tokom koraka. Agent dodaje no
 - **Sebastian Lague: Procedural Landmass Generation** (YouTube serija, Unity). Oktave/lacunarity/persistence, tipovi terena po visini, falloff mapa, chunkovi i LOD. Blizu onoga što radimo, samo u Unity-ju.
 - **FastNoiseLite** (github.com/Auburn/FastNoiseLite). Biblioteka za prelazak sa `Mathf.PerlinNoise`: pravi seed, fBm, ridged, domain warp. README pokazuje sve tipove šuma.
 
+### Oblik terena (1.4)
+- **Sebastian Lague: Procedural Landmass Generation**, epizode o oktavama (`lacunarity`, `persistence`) i o `AnimationCurve` za visinu (ravnice i voda). Direktno za korake 2 i 3 iz 1.4.
+- **Red Blob Games: Making maps with noise functions**, delovi „Octaves“ i „Redistribution“. Interaktivno pokazuje kako kriva menja raspodelu visina.
+
 ### Biomi (Faza 4)
 - **Pretraga: „Whittaker diagram procedural generation“.** Članci i videi o tome kako se tabela temperatura × padavine koristi u proceduralnom generisanju: dve noise mape daju koordinate, a tabela vraća biom. To je osnova našeg plana za Fazu 4. Pozadina: Wikipedia, „Biome“ (Whittaker dijagram).
 - **Pretraga: „Minecraft biome generation explained“.** Kako Minecraft bira biom iz više noise mapa (temperatura, vlažnost, „continentalness“, erozija) i spline krivih. Dobar primer za više nezavisnih noise slojeva sa sopstvenim offsetima. Preporuka: Henrik Kniberg, *Minecraft terrain generation in a nutshell* (YouTube).
@@ -154,6 +180,8 @@ Tutorijali i članci koje vredi pročitati pre ili tokom koraka. Agent dodaje no
 | `NONE = 0` u enum-u | Podrazumevana vrednost enum-a je uvek broj 0. Neklasifikovana ćelija ne sme tiho postati voda. |
 | Eksplicitne vrednosti u enum-u, novi tipovi **na kraj** | Brojevi su „ugovor“ za save/serijalizaciju. Ubacivanje u sredinu kvari stare podatke. |
 | `CLIFF` = strmo (nagib), `MOUNTAIN` = visoko (prosek) | Nezavisne osobine i različit gameplay: litica blokira kretanje, a planina ga samo usporava. Litica ima prednost. |
+| Pesak pre litice (voda → pesak → litica) | Svaka obala dobija prohodnu traku peska, pa litica nikad ne dodiruje vodu. Probano na obojenom terenu. Alternativa (litica pre peska, neprohodne strme obale) je samo zamena dva `if` bloka ako zatreba. |
+| Oblik terena (1.4) pre 1.2 i Faze 2 | Gradnja traži ravna područja, a granice klasifikacije zavise od oblika terena. FastNoiseLite i biomi ostaju u Fazi 4. |
 | `WaterLevel` je `const` u `Grid`, a granice su u `TerrainClassificationSettings` | Nivo vode je pravilo sveta. Granice su podešavanja (pravilo 5) i moraju se videti u Inspectoru. |
 | Boje tipova u `CellTypeColors`, van `Grid` | Boja je prikaz (pravilo 1). Dele je gizmosi i vertex color. |
 | Bez alokacija u metodama koje zove pathfinding | `GetCellSlope` i slične metode idu u `GetMovementCost`, pa svaki `new[]` ili `params` pravi GC zastoje. |
