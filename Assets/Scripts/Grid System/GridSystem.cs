@@ -26,12 +26,10 @@ namespace GridSystem
         private int[] _triangles;
         private Color[] _vertexColors;
 
-        public float NoiseScale = 0.3f;
-        public float MinTerrainHeight = -2f;
-        public float MaxTerrainHeight = 2f;
+
         public string TerrainSeedName = "seed";
-
-
+        [Header("Terrain Settings")]
+        public TerrainGenerationSettings TerrainGenerationSettings = new TerrainGenerationSettings();
         public TerrainClassificationSettings TerrainClassificationSettings = new TerrainClassificationSettings();
 
         public void Start()
@@ -53,7 +51,7 @@ namespace GridSystem
             _mesh.name = "Terrain Mesh";
 
             Grid = new Grid(GridSize.x, GridSize.y, CellSize, TerrainSeedName);
-            Grid.GenerateHeights(NoiseScale, MinTerrainHeight, MaxTerrainHeight);
+            Grid.GenerateHeights(TerrainGenerationSettings);
             Grid.Initialize(TerrainClassificationSettings);
 
             GenerateMesh();

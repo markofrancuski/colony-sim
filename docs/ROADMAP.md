@@ -38,7 +38,7 @@ Sitnice koje su ostale: pravopis `currentlyHovored`, nema `IndexFormat.UInt32` n
 
 **Ostalo:**
 - ✅ `SAND`: polje `BeachHeight` (podrazumevano `0.3`) u `TerrainClassificationSettings`, uslov `cellAverageHeight < WaterLevel + settings.BeachHeight`, odmah posle vode, a pre litice. Strma obala je pesak.
-- ⬜ Sitnica: `[Min(0)]` na `BeachHeight` i `CliffSlope` (negativna vrednost tiho gasi pravilo).
+- ✅ Sitnica: `[Min(0)]` na `BeachHeight` i `CliffSlope` (negativna vrednost tiho gasi pravilo).
 - ⬜ Patch noise za `GRAVEL`/`CLAY` (i eventualno `DIRT`): sopstveni offset iz `seededRandom`, izvučen **posle** postojećih `offsetX`/`offsetZ` (isti seed = isti svet). Offset se čuva u `Grid`, jer `ClassifyCell` mora da radi i posle izmene terena.
 - ⬜ Provera na više seedova, na obojenom terenu (1.3 je gotov, commit `f881f12`). Čeka 1.4, jer se granice podešavaju na konačnom obliku terena.
 - ✅ Sitnica: `TryWorldPositionToCell` koristi `IsCellInside` umesto ponovljenog uslova.
@@ -83,12 +83,16 @@ Koraci:
 
 Koraci (od najjednostavnijeg):
 1. ✅ Manji `NoiseScale` (scena sada koristi `0.084` na gridu 100×100). Samo podešavanje.
-2. ⬜ **Kriva visine:** `AnimationCurve` u podešavanjima generisanja, `curve.Evaluate(noiseValue)` pre `Lerp`-a. Spljošten srednji deo krive pravi ravnice, a donji deo određuje količinu vode.
+2. ✅ **Kriva visine:** `AnimationCurve HeightCurve`, `heightCurve.Evaluate(noiseValue)` pre `Lerp`-a. Spljošten srednji deo krive pravi ravnice, a donji deo određuje količinu vode. Scena: plato `(0.3 → 0.7)` na `0.4`, uz `Min = -2` i `Max = 5` (ravnica na visini `0.8`).
+   - ✅ `TerrainGenerationSettings` (`[Serializable]`: `NoiseScale`, `MinTerrainHeight`, `MaxTerrainHeight`, `HeightCurve`). `GenerateHeights(settings)` ima jedan argument. Obe settings klase su u `Assets/Scripts/Grid System/Settings/`.
+   - ✅ `[Min(0)]` na `BeachHeight` i `CliffSlope`.
 3. ⬜ **Oktave (fBm):** petlja sabira više Perlina, svaki sa većom frekvencijom (`lacunarity`) i manjom jačinom (`persistence`), pa normalizuje rezultat nazad na 0..1. Daje krupan oblik i sitne detalje u isto vreme.
 4. ⬜ Ponovo podesiti granice klasifikacije na novom terenu.
+5. ⬜ **Preset sveta (`ScriptableObject`):** `WorldGenerationPreset : ScriptableObject` sa dva polja, `TerrainGenerationSettings` i `TerrainClassificationSettings`. `GridSystem` dobija jedno polje `[SerializeField] WorldGenerationPreset _preset` umesto dva i prosleđuje njegove delove `Grid`-u. `Grid` i dalje prima obične `[Serializable]` klase i ne zna za SO. Seed **nije** deo preseta. Negativne vrednosti se ovde zaustavljaju u `OnValidate` (`Mathf.Max(0f, ...)`). Kasnije igrač bira preset („Jezera“, „Planinski“, „Ravnica“) kao scenario.
 
 Pazi:
-- Podešavanja (`AnimationCurve`, broj oktava, `lacunarity`, `persistence`) ne žive u `Grid` (pravilo 5). Prosleđuju se kao argumenti `GenerateHeights`. Kad ih bude više, ima smisla da se izvuku u jednu `[Serializable]` klasu (npr. `TerrainGenerationSettings`), kao `TerrainClassificationSettings`.
+- Podešavanja (`AnimationCurve`, broj oktava, `lacunarity`, `persistence`) ne žive u `Grid` (pravilo 5). Nova polja za oktave idu u `TerrainGenerationSettings`.
+- `Grid` (i bilo koji runtime kod) **nikad ne piše** u settings objekte. Kad postanu deo SO asseta, izmena bi promenila asset na disku za sve.
 - `AnimationCurve.Evaluate` nije thread-safe. To nije problem dok se generiše na glavnoj niti.
 - Svaka oktava treba sopstveni offset iz `seededRandom`, izvučen **posle** postojećih `offsetX`/`offsetZ`, da isti seed i dalje daje isti svet.
 
@@ -137,7 +141,7 @@ FastNoiseLite, više noise mapa (kontinentalnost, vlažnost) i biomi ostaju u Fa
 - Prelazak na **FastNoiseLite** (pravi seed, oktave/fBm, ridged noise).
 - **Chunkovi** (npr. 32×32) za velike mape. Ponovo se grade samo pogođeni chunkovi.
 - Teksture i texture splatting umesto čistih boja. Okretanje dijagonale ćelije gde pravi ružan greben.
-- Generisanje i podešavanja u `ScriptableObject` presetima.
+- Biranje preseta sveta (`WorldGenerationPreset`, napravljen u 1.4.5) u meniju pre igre, i dodatni preseti po biomima.
 - Stabilan seed za save/load: `int Seed` umesto `string.GetHashCode()`.
 
 ---
@@ -188,4 +192,7 @@ Tutorijali i članci koje vredi pročitati pre ili tokom koraka. Agent dodaje no
 | `CellType` ≠ biom | Istraživanje Clockwork Empires: biomi (visina × vlažnost × temperatura) određuju izgled i objekte. Naš `CellType` je gameplay podatak, a biomi su sloj iznad njega (Faza 4). |
 | `Grid.IsCellInside(x, z)` je jedino mesto za granice mape | Koriste ga vertex color, kasnije pathfinding i `TryWorldPositionToCell`. Granica definisana na jednom mestu se ne može pogrešiti u jednoj kopiji. |
 | Vertex color: meki prelazi (opcija A) | Najmanje posla i nema promene strukture mesha. Oštre ivice po ćeliji (B) su odložene. |
+| `TerrainGenerationSettings` odvojen od `TerrainClassificationSettings` | Generisanje se dešava jednom, a klasifikacija i posle svake izmene terena (2.4). Kriva ne sme da pregazi ono što je igrač iskopao. |
+| Jedan `WorldGenerationPreset` SO sa obe settings klase (1.4.5, posle oktava) | Granice klasifikacije zavise od oblika terena, pa scenario mora nositi oba zajedno, da se ne upare pogrešno. Seed je odvojen: preset je „kakav svet“, a seed „koji primerak“. `Grid` ne zna za SO (pravilo 1). Radi se posle oktava, da se struktura polja prvo smiri. |
+| Negativne vrednosti se seku u `OnValidate`, ne u `Grid` | `[Min]` važi samo u Inspectoru. `Grid` ne sme da piše u settings, a provera u `ClassifyCell` bi se ponavljala za svaku ćeliju. |
 | Blok namespace, bez `csc.rsp` | File-scoped namespace traži C# 10, a Unity podrazumevano koristi C# 9. |

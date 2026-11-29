@@ -47,7 +47,7 @@ namespace GridSystem
 
             }
         }
-        public void GenerateHeights(float noiseScale, float minTerrainHeight, float maxTerrainHeight)
+        public void GenerateHeights(TerrainGenerationSettings terrainGenerationSettings)
         {
             int seedHash = Seed.GetHashCode();
             System.Random seededRandom = new System.Random(seedHash);
@@ -56,12 +56,17 @@ namespace GridSystem
             float offsetZ = seededRandom.Next(-10000, 10000);
 
             CornerHeights = new float[Size.x + 1, Size.y + 1];
+            AnimationCurve heightCurve = terrainGenerationSettings.HeightCurve;
+            float minTerrainHeight = terrainGenerationSettings.MinTerrainHeight;
+            float maxTerrainHeight = terrainGenerationSettings.MaxTerrainHeight;
+            float noiseScale = terrainGenerationSettings.NoiseScale;
+
             for (int z = 0; z <= Size.y; z++)
             {
                 for (int x = 0; x <= Size.x; x++)
                 {
                     float noiseValue = Mathf.PerlinNoise((x * noiseScale) + offsetX, (z * noiseScale) + offsetZ);
-                    CornerHeights[x, z] = Mathf.Lerp(minTerrainHeight, maxTerrainHeight, noiseValue);
+                    CornerHeights[x, z] = Mathf.Lerp(minTerrainHeight, maxTerrainHeight, heightCurve.Evaluate(noiseValue));
                 }
             }
         }

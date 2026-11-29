@@ -36,7 +36,7 @@ Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pro�
 ## Tehnički okvir
 
 - Unity **6000.3.10f1**, **URP** 17.3, Input System 1.18 (testni kod još koristi stari `Input.mousePosition`).
-- Skripte: `Assets/Scripts/`. Grid i teren: `Assets/Scripts/Grid System/` (namespace `GridSystem`).
+- Skripte: `Assets/Scripts/`. Grid i teren: `Assets/Scripts/Grid System/` (namespace `GridSystem`), settings klase u `Grid System/Settings/`.
 - Git, grana `main`.
 
 ## Arhitektura (pravila koja čuvamo)
@@ -45,7 +45,7 @@ Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pro�
 2. **Mesh je samo slika podataka.** Nikad se ne čita kao izvor istine. Posle izmene podataka mesh se ponovo gradi.
 3. **Visina je po uglu, ne po ćeliji.** `CornerHeights[Size.x + 1, Size.y + 1]`. Susedne ćelije dele uglove, pa nema rupa, a izmena terena pravi rampe.
 4. **Ostali sistemi pitaju `Grid` preko API-ja** (`IsWalkable`, `GetMovementCost`, `CanBuild`...), a ne direktno nizove.
-5. **Podešavanja generisanja ne žive u `Grid`.** `NoiseScale`, `MinTerrainHeight`, `MaxTerrainHeight` i `TerrainClassificationSettings` se prosleđuju kao argumenti, a kasnije idu u `ScriptableObject`. `Grid` čuva samo stanje sveta i `Seed`.
+5. **Podešavanja generisanja ne žive u `Grid`.** `TerrainGenerationSettings` i `TerrainClassificationSettings` se prosleđuju kao argumenti, a posle oktava idu u jedan `WorldGenerationPreset` (`ScriptableObject`). `Grid` nikad ne piše u settings. `Grid` čuva samo stanje sveta i `Seed`.
 6. `ServiceLocator` + `Bootstrapper` služe za globalne servise.
 
 ## Ključne klase
@@ -56,6 +56,7 @@ Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pro�
 | `GridCell` (struct) | Jedna ćelija: indeksi, `Position` (centar na terenu), `IsOccupied`, `Type` (sačuvan rezultat klasifikacije). Pazi: menjaj preko `Cells[x, z].Type = ...`, a ne preko lokalne kopije. |
 | `CellType` (enum) | `NONE = 0`, `WATER`, `SAND`, `CLIFF` (strmo), `MOUNTAIN` (visoko), `GRAVEL`, `CLAY`, `GRASS`, `DIRT`. |
 | `TerrainClassificationSettings` | `[Serializable]` granice klasifikacije (`MountainHeight`, `CliffSlope`, kasnije `BeachHeight`...). Polje u `GridSystem`, prosleđuje se `Grid.Initialize(settings)`. Kasnije ide u `ScriptableObject`. |
+| `TerrainGenerationSettings` | `[Serializable]` podešavanja oblika terena: `NoiseScale`, `MinTerrainHeight`, `MaxTerrainHeight`, `HeightCurve` (`AnimationCurve` pre `Lerp`-a). Prosleđuje se `Grid.GenerateHeights(settings)`. Kasnije oktave. |
 | `CellTypeColors` (static) | `GetColor(CellType)`: boja po tipu za gizmose i vertex color. Prikaz, ne logika. |
 | `GridSystem` (MonoBehaviour) | Pravi `Grid`, gradi mesh terena (`MeshFilter`/`MeshRenderer`/`MeshCollider`) sa vertex bojama (`GetVertexColor` = prosek ćelija oko ugla), hover raycast na layer **Ground**, gizmosi za debug (sfere u boji tipa, hover = žičana sfera + labela). |
 

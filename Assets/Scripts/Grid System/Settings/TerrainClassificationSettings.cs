@@ -6,7 +6,10 @@ namespace GridSystem
     public class TerrainClassificationSettings
     {
         public float MountainHeight = 2f;
+        [Min(0f)]
         public float CliffSlope = 1f;
+        [Min(0f)]
         public float BeachHeight = 0.3f;
+
     }
 }

@@ -1,0 +1,20 @@
+using UnityEngine;
+
+namespace GridSystem
+{
+    [System.Serializable]
+    public class TerrainGenerationSettings
+    {
+        public float NoiseScale = 0.084f;
+        public float MinTerrainHeight = -2f;
+        public float MaxTerrainHeight = 5f;
+        public AnimationCurve HeightCurve = new AnimationCurve(
+            new Keyframe[]
+            {
+                new Keyframe(0, 0),
+                new Keyframe(0.3f, 0.4f),
+                new Keyframe(0.7f, 0.4f),
+                new Keyframe(1, 1)
+            });
+    }
+}
