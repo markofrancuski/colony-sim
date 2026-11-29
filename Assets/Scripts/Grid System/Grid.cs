@@ -89,6 +89,13 @@ namespace GridSystem
             return slope;
         }
 
+        /// <summary>
+        /// Checks if Cell is inside the grid or not.
+        /// </summary>
+        public bool IsCellInside(int cellX, int cellZ)
+        {
+            return cellX >= 0 && cellX < Size.x && cellZ >= 0 && cellZ < Size.y;
+        }
         public Vector3 CellToWorldPosition(int x, int z)
         {
             return new Vector3(
@@ -104,7 +111,7 @@ namespace GridSystem
                 Mathf.FloorToInt(worldPosition.z / CellSize)
                 );
 
-            return cell.x >= 0 && cell.y >= 0 && cell.x < Size.x && cell.y < Size.y;
+            return IsCellInside(cell.x, cell.y);
         }
 
         private CellType ClassifyCell(int x, int z, TerrainClassificationSettings settings)

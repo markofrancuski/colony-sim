@@ -53,7 +53,7 @@ Sitnice koje su ostale: pravopis `currentlyHovored`, nema `IndexFormat.UInt32` n
 
 **Gotovo kad:** hover labela prikazuje sva tri odgovora za ćeliju pod mišem.
 
-### 1.3 Boja terena po tipu (vertex color) 🔄
+### 1.3 Boja terena po tipu (vertex color) ✅
 **Cilj:** teren se vizuelno razlikuje po tipu, bez gizmosa. Radi se **pre** završetka 1.1, jer se granice klasifikacije lakše podešavaju na obojenom terenu.
 
 **Izabrana opcija A: meki prelazi na deljenim temenima.** Opcija B (svaka ćelija ima svoja 4 temena, oštre ivice) je odložena: traži 4× više temena, `IndexFormat.UInt32` od 128×128 i ručne normale zbog šavova u osvetljenju.
@@ -67,6 +67,10 @@ Koraci:
 6. **Zamka:** projekat je u Linear color space-u, a vertex boje se ne konvertuju, pa teren izgleda isprano. Rešenje: čvor `Colorspace Conversion` (RGB → Linear) između.
 
 - ✅ Plane vode na `y = 0` (`Assets/Materials/WaterMaterial.mat`).
+
+**Urađeno:** `GridSystem.GetVertexColor(cornerX, cornerZ)` uzima prosek ćelija koje dele ugao, a granice proverava preko `Grid.IsCellInside`. `_vertexColors` se puni u istoj petlji kao `_vertices`. Shader `Assets/Shaders/TerrainVertexColor.shadergraph` (Vertex Color → Base Color) koristi `TerrainMaterial`. Čvor `Colorspace Conversion` nije dodat; dodaje se ako boje izgledaju isprano u odnosu na gizmose.
+
+**Usput naučeno:** granica u uslovu je uvek broj **ćelija** (`< Size`), a ne broj temena. Sva 4 suseda proveravaju se istom metodom, da greška ne može biti u samo jednoj grani. `try/catch` se ne koristi umesto provere granica.
 
 **Gotovo kad:** voda, pesak, trava i stena se jasno vide na terenu.
 
@@ -116,6 +120,26 @@ Koraci:
 
 ---
 
+## Resursi za učenje
+
+Tutorijali i članci koje vredi pročitati pre ili tokom koraka. Agent dodaje nove kad ih preporuči.
+
+### Noise i generisanje terena (Faza 0, 1.1, Faza 4)
+- **Red Blob Games: Making maps with noise functions** (redblobgames.com/maps/terrain-from-noise/). Oktave, redistribucija visine, ostrva i **biomi iz visine × vlažnosti** sa interaktivnim primerima. Najbolji početak za biome.
+- **Sebastian Lague: Procedural Landmass Generation** (YouTube serija, Unity). Oktave/lacunarity/persistence, tipovi terena po visini, falloff mapa, chunkovi i LOD. Blizu onoga što radimo, samo u Unity-ju.
+- **FastNoiseLite** (github.com/Auburn/FastNoiseLite). Biblioteka za prelazak sa `Mathf.PerlinNoise`: pravi seed, fBm, ridged, domain warp. README pokazuje sve tipove šuma.
+
+### Biomi (Faza 4)
+- **Pretraga: „Whittaker diagram procedural generation“.** Članci i videi o tome kako se tabela temperatura × padavine koristi u proceduralnom generisanju: dve noise mape daju koordinate, a tabela vraća biom. To je osnova našeg plana za Fazu 4. Pozadina: Wikipedia, „Biome“ (Whittaker dijagram).
+- **Pretraga: „Minecraft biome generation explained“.** Kako Minecraft bira biom iz više noise mapa (temperatura, vlažnost, „continentalness“, erozija) i spline krivih. Dobar primer za više nezavisnih noise slojeva sa sopstvenim offsetima. Preporuka: Henrik Kniberg, *Minecraft terrain generation in a nutshell* (YouTube).
+- **Red Blob Games: Polygonal Map Generation for Games** (www-cs-students.stanford.edu/~amitp/game-programming/polygon-map-generation/). Kako se vlažnost širi od reka i jezera, a temperatura pada sa visinom. Koristi poligone, ali su pravila za biome ista i za grid.
+- **Catlike Coding: Hex Map** (catlikecoding.com/unity/tutorials/hex-map/). Unity serija: klimatska simulacija, reke i biomi na gridu. Delovi o klimi i biomima su na kraju serije.
+
+### Prikaz terena (1.3)
+- **Unity docs: Shader Graph, čvor Vertex Color i Colorspace Conversion.** Za korak 5 i 6 iz 1.3.
+
+---
+
 ## Odluke koje su donete
 
 | Odluka | Razlog |
@@ -134,4 +158,6 @@ Koraci:
 | Boje tipova u `CellTypeColors`, van `Grid` | Boja je prikaz (pravilo 1). Dele je gizmosi i vertex color. |
 | Bez alokacija u metodama koje zove pathfinding | `GetCellSlope` i slične metode idu u `GetMovementCost`, pa svaki `new[]` ili `params` pravi GC zastoje. |
 | `CellType` ≠ biom | Istraživanje Clockwork Empires: biomi (visina × vlažnost × temperatura) određuju izgled i objekte. Naš `CellType` je gameplay podatak, a biomi su sloj iznad njega (Faza 4). |
+| `Grid.IsCellInside(x, z)` je jedino mesto za granice mape | Koriste ga vertex color, kasnije pathfinding i `TryWorldPositionToCell`. Granica definisana na jednom mestu se ne može pogrešiti u jednoj kopiji. |
+| Vertex color: meki prelazi (opcija A) | Najmanje posla i nema promene strukture mesha. Oštre ivice po ćeliji (B) su odložene. |
 | Blok namespace, bez `csc.rsp` | File-scoped namespace traži C# 10, a Unity podrazumevano koristi C# 9. |

@@ -14,6 +14,7 @@ Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pro�
 - Komunikacija je na **srpskom (latinica)**, a kod (imena, komentari) na **engleskom**.
 - **Smislena imena**: `bottomLeftVertexIndex`, ne `vert`; `seededRandom`, ne `rand`.
 - Agent sme sam da ažurira `CLAUDE.md` i `docs/ROADMAP.md` (status, odluke). Kod u `Assets/` ne dira bez izričitog zahteva.
+- Kad agent preporuči tutorijal, članak ili video, odmah ga upiše u sekciju **„Resursi za učenje“** u `docs/ROADMAP.md` (sa kratkim opisom šta se tu uči i za koji korak).
 
 ### Tok rada na jednom koraku
 
@@ -51,11 +52,11 @@ Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pro�
 
 | Klasa | Uloga |
 |---|---|
-| `Grid` | Podaci sveta: `Size`, `CellSize`, `Seed`, `CornerHeights`, `Cells`, `const WaterLevel = 0`. Generisanje visina (`Mathf.Lerp(min, max, perlin)` + seed offset), `GetCellAverageCornerHeight`, `GetCellSlope`, privatni `ClassifyCell(x, z, settings)`, konverzija ćelija ↔ world. |
+| `Grid` | Podaci sveta: `Size`, `CellSize`, `Seed`, `CornerHeights`, `Cells`, `const WaterLevel = 0`. Generisanje visina (`Mathf.Lerp(min, max, perlin)` + seed offset), `GetCellAverageCornerHeight`, `GetCellSlope`, `IsCellInside`, privatni `ClassifyCell(x, z, settings)`, konverzija ćelija ↔ world. |
 | `GridCell` (struct) | Jedna ćelija: indeksi, `Position` (centar na terenu), `IsOccupied`, `Type` (sačuvan rezultat klasifikacije). Pazi: menjaj preko `Cells[x, z].Type = ...`, a ne preko lokalne kopije. |
 | `CellType` (enum) | `NONE = 0`, `WATER`, `SAND`, `CLIFF` (strmo), `MOUNTAIN` (visoko), `GRAVEL`, `CLAY`, `GRASS`, `DIRT`. |
 | `TerrainClassificationSettings` | `[Serializable]` granice klasifikacije (`MountainHeight`, `CliffSlope`, kasnije `BeachHeight`...). Polje u `GridSystem`, prosleđuje se `Grid.Initialize(settings)`. Kasnije ide u `ScriptableObject`. |
 | `CellTypeColors` (static) | `GetColor(CellType)`: boja po tipu za gizmose i vertex color. Prikaz, ne logika. |
-| `GridSystem` (MonoBehaviour) | Pravi `Grid`, gradi mesh terena (`MeshFilter`/`MeshRenderer`/`MeshCollider`), hover raycast na layer **Ground**, gizmosi za debug (sfere u boji tipa, hover = žičana sfera + labela). |
+| `GridSystem` (MonoBehaviour) | Pravi `Grid`, gradi mesh terena (`MeshFilter`/`MeshRenderer`/`MeshCollider`) sa vertex bojama (`GetVertexColor` = prosek ćelija oko ugla), hover raycast na layer **Ground**, gizmosi za debug (sfere u boji tipa, hover = žičana sfera + labela). |
 
-Asseti: `Assets/Materials/` (`TerrainMaterial`, `WaterMaterial` za plane vode na `y = 0`).
+Asseti: `Assets/Materials/` (`TerrainMaterial` koristi `Assets/Shaders/TerrainVertexColor.shadergraph`, `WaterMaterial` za plane vode na `y = 0`).

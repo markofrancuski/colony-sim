@@ -24,6 +24,7 @@ namespace GridSystem
 
         private Vector3[] _vertices;
         private int[] _triangles;
+        private Color[] _vertexColors;
 
         public float NoiseScale = 0.3f;
         public float MinTerrainHeight = -2f;
@@ -87,6 +88,7 @@ namespace GridSystem
         private void GenerateMesh()
         {
             _vertices = new Vector3[(Grid.Size.x + 1) * (Grid.Size.y + 1)];
+            _vertexColors = new Color[(Grid.Size.x + 1) * (Grid.Size.y + 1)];
 
             for (int i = 0, z = 0; z <= Grid.Size.y; z++)
             {
@@ -94,6 +96,7 @@ namespace GridSystem
                 {
                     float height = Grid.CornerHeights[x, z];
                     _vertices[i] = new Vector3(x * CellSize, height, z * CellSize);
+                    _vertexColors[i] = GetVertexColor(x, z);
                     i++;
                 }
             }
@@ -126,6 +129,7 @@ namespace GridSystem
         {
             _mesh.Clear();
             _mesh.vertices = _vertices;
+            _mesh.colors = _vertexColors;
             _mesh.triangles = _triangles;
 
             _mesh.RecalculateBounds();
@@ -136,6 +140,44 @@ namespace GridSystem
             _meshCollider.sharedMesh = null;
             _meshCollider.sharedMesh = _mesh;
         }
+
+
+        private Color GetVertexColor(int cornerX, int cornerZ)
+        {
+            Color colorSum = Color.clear;
+            int neighborCellCount = 0;
+
+            // Bottom left cell is valid.
+            if (Grid.IsCellInside(cornerX - 1, cornerZ - 1))
+            {
+                neighborCellCount++;
+                colorSum += CellTypeColors.GetColor(Grid.Cells[cornerX - 1, cornerZ - 1].Type);
+            }
+
+            // Bottom right cell is valid.
+            if (Grid.IsCellInside(cornerX, cornerZ - 1))
+            {
+                neighborCellCount++;
+                colorSum += CellTypeColors.GetColor(Grid.Cells[cornerX , cornerZ - 1].Type);
+            }
+
+            // Top left cell is valid
+            if (Grid.IsCellInside(cornerX - 1, cornerZ ))
+            {
+                neighborCellCount++;
+                colorSum += CellTypeColors.GetColor(Grid.Cells[cornerX - 1, cornerZ].Type);
+            }
+
+            // Top Right cell is valid
+            if (Grid.IsCellInside(cornerX, cornerZ))
+            {
+                neighborCellCount++;
+                colorSum += CellTypeColors.GetColor(Grid.Cells[cornerX , cornerZ].Type);
+            }
+
+            return colorSum / neighborCellCount;
+        }
+
 
         private Vector2Int currentlyHovored = Vector2Int.zero;
         bool IsHit = false;
