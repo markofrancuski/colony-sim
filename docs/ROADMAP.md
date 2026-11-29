@@ -19,7 +19,7 @@ Svaki korak je zamišljen tako da se može započeti kao **posebna konverzacija 
 - ✅ Mesh terena: 2 trougla po ćeliji sa deljenim temenima i `MeshCollider` za raycast.
 - ✅ Centar ćelije na prosečnoj visini 4 ugla (`GetCellAverageCornerHeight`).
 
-Sitnice koje su ostale: pravopis `currentlyHovored` i `Verticies`, nema `IndexFormat.UInt32` ni UV-a na mesh-u.
+Sitnice koje su ostale: pravopis `currentlyHovored`, nema `IndexFormat.UInt32` ni UV-a na mesh-u, `GridSystem` ima kratka imena `vert`/`tris` u `GenerateMesh`.
 
 ---
 
@@ -27,11 +27,21 @@ Sitnice koje su ostale: pravopis `currentlyHovored` i `Verticies`, nema `IndexFo
 
 ### 1.1 Klasifikacija tipa terena 🔄
 **Cilj:** svaka ćelija dobija `CellType` prema pravilima.
-- Teren mora ići ispod 0: `MinTerrainHeight` / `MaxTerrainHeight` + `Mathf.Lerp`. **0 = nivo vode.**
-- Za svaku ćeliju meri se: prosečna visina, **nagib** (`GetCellSlope` = najviši − najniži ugao) i dodatni noise za „mrlje“ (šljunak, glina), sa sopstvenim offsetom iz `seededRandom`. Novi offseti se izvlače **posle** postojećih, da isti seed ostane isti svet.
-- Pravila po prioritetu (prvo pravilo koje se ispuni odlučuje): voda → pesak (obala) → stena (strmina) → kamen (planina) → šljunak/glina (noise) → trava/zemlja.
-- Granice su polja u Inspectoru (kasnije `ScriptableObject`). Razmotriti zadavanje u procentima visinskog opsega.
-- Metoda `ClassifyCell(cellX, cellZ)` u `Grid` mora se moći ponovo pozvati posle izmene terena.
+
+**Urađeno** (commit `1cff7c8`):
+- ✅ `CellType` proširen: `NONE = 0` (neklasifikovano, gizmo magenta), `WATER`, `SAND`, `CLIFF`, `MOUNTAIN`, `GRAVEL`, `CLAY`, `GRASS`, `DIRT`, sa eksplicitnim vrednostima.
+- ✅ Teren ide ispod 0: `Mathf.Lerp(minTerrainHeight, maxTerrainHeight, noiseValue)`. `Grid.WaterLevel = 0` je `const` (pravilo sveta).
+- ✅ `GetCellSlope(x, z)` = najviši − najniži ugao, bez alokacije (ugnežđeni `Mathf.Min`/`Mathf.Max` sa 2 argumenta).
+- ✅ `TerrainClassificationSettings` (`[Serializable]` klasa, polja `MountainHeight`, `CliffSlope`) živi u `GridSystem` i prosleđuje se `Initialize(settings)` → `ClassifyCell(x, z, settings)`.
+- ✅ `ClassifyCell` koristi **prosečnu** visinu ćelije. Pravila sada: voda → litica → planina → trava.
+- ✅ Gizmo sfere obojene po tipu (`CellTypeColors.GetColor`), hover je žičana sfera u boji tipa + labela sa `Type`.
+
+**Ostalo:**
+- ⬜ `SAND`: polje `BeachHeight`, uslov `height < WaterLevel + BeachHeight`. **Odluka pre koda:** da li strma obala treba da bude pesak ili litica (redosled ta dva pravila).
+- ⬜ Patch noise za `GRAVEL`/`CLAY` (i eventualno `DIRT`): sopstveni offset iz `seededRandom`, izvučen **posle** postojećih `offsetX`/`offsetZ` (isti seed = isti svet). Offset se čuva u `Grid`, jer `ClassifyCell` mora da radi i posle izmene terena.
+- ⬜ Provera na više seedova. Granice se lakše podešavaju kad postoji boja terena (1.3).
+
+**Konačni redosled pravila** (prvo ispunjeno odlučuje): voda → pesak → litica → planina → šljunak/glina (noise) → trava/zemlja.
 
 **Gotovo kad:** gizmo sfere su obojene po tipu, `Type` se vidi na hover labeli, a pravila izgledaju prirodno na više seedova.
 
@@ -43,11 +53,20 @@ Sitnice koje su ostale: pravopis `currentlyHovored` i `Verticies`, nema `IndexFo
 
 **Gotovo kad:** hover labela prikazuje sva tri odgovora za ćeliju pod mišem.
 
-### 1.3 Boja terena po tipu (vertex color) ⬜
-**Cilj:** teren se vizuelno razlikuje po tipu, bez gizmosa.
-- `Color[]` na mesh-u, po jedna boja za svako teme. Ugao deli do 4 ćelije, pa se njihove boje mešaju (mekani prelazi).
-- URP Lit ne čita vertex color, pa treba jednostavan **Shader Graph** (Vertex Color → Base Color).
-- Opciono: providan plane vode na `y = 0`.
+### 1.3 Boja terena po tipu (vertex color) 🔄
+**Cilj:** teren se vizuelno razlikuje po tipu, bez gizmosa. Radi se **pre** završetka 1.1, jer se granice klasifikacije lakše podešavaju na obojenom terenu.
+
+**Izabrana opcija A: meki prelazi na deljenim temenima.** Opcija B (svaka ćelija ima svoja 4 temena, oštre ivice) je odložena: traži 4× više temena, `IndexFormat.UInt32` od 128×128 i ručne normale zbog šavova u osvetljenju.
+
+Koraci:
+1. Boje se računaju u `GridSystem` (prikaz), ne u `Grid`. Izvor je `CellTypeColors.GetColor(type)`.
+2. `private Color[] _vertexColors`: iste dužine i istog redosleda kao `_vertices` (indeks `z * (Size.x + 1) + x`).
+3. Boja ugla `(x, z)` je prosek ćelija `(x-1, z-1)`, `(x, z-1)`, `(x-1, z)` i `(x, z)` koje su **unutar mape**. Deli se sa stvarnim brojem suseda, ne sa 4. Predlog: metoda `GetCornerColor(cornerX, cornerZ)`.
+4. `UpdateMesh`: `_mesh.colors = _vertexColors` posle `_mesh.vertices`. Boje se računaju posle `Grid.Initialize(...)`.
+5. **Shader Graph** (URP Lit ne čita vertex color): Lit Shader Graph, čvor `Vertex Color` → `Base Color`, Save Asset, materijal na `MeshRenderer`.
+6. **Zamka:** projekat je u Linear color space-u, a vertex boje se ne konvertuju, pa teren izgleda isprano. Rešenje: čvor `Colorspace Conversion` (RGB → Linear) između.
+
+- ✅ Plane vode na `y = 0` (`Assets/Materials/WaterMaterial.mat`).
 
 **Gotovo kad:** voda, pesak, trava i stena se jasno vide na terenu.
 
@@ -107,3 +126,12 @@ Sitnice koje su ostale: pravopis `currentlyHovored` i `Verticies`, nema `IndexFo
 | `System.Random`, ne `UnityEngine.Random` | Generator mora zavisiti samo od seed-a, a ne od globalnog stanja. |
 | Offset posle `noiseScale` | Promena `NoiseScale` zumira isti svet umesto da prikaže drugi. |
 | Temelj pre lepote | Pathfinding, AI i gradnja diktiraju šta teren mora da zna. |
+| `CellType` se **čuva** u `GridCell.Type`, ne računa on-demand | A* ga čita hiljadama puta, a kasnije će tip menjati igrač (njive, putevi) bez promene visine. `ClassifyCell` se poziva samo pri generisanju i posle izmene terena (samo ga `Grid` zove). |
+| `NONE = 0` u enum-u | Podrazumevana vrednost enum-a je uvek broj 0. Neklasifikovana ćelija ne sme tiho postati voda. |
+| Eksplicitne vrednosti u enum-u, novi tipovi **na kraj** | Brojevi su „ugovor“ za save/serijalizaciju. Ubacivanje u sredinu kvari stare podatke. |
+| `CLIFF` = strmo (nagib), `MOUNTAIN` = visoko (prosek) | Nezavisne osobine i različit gameplay: litica blokira kretanje, a planina ga samo usporava. Litica ima prednost. |
+| `WaterLevel` je `const` u `Grid`, a granice su u `TerrainClassificationSettings` | Nivo vode je pravilo sveta. Granice su podešavanja (pravilo 5) i moraju se videti u Inspectoru. |
+| Boje tipova u `CellTypeColors`, van `Grid` | Boja je prikaz (pravilo 1). Dele je gizmosi i vertex color. |
+| Bez alokacija u metodama koje zove pathfinding | `GetCellSlope` i slične metode idu u `GetMovementCost`, pa svaki `new[]` ili `params` pravi GC zastoje. |
+| `CellType` ≠ biom | Istraživanje Clockwork Empires: biomi (visina × vlažnost × temperatura) određuju izgled i objekte. Naš `CellType` je gameplay podatak, a biomi su sloj iznad njega (Faza 4). |
+| Blok namespace, bez `csc.rsp` | File-scoped namespace traži C# 10, a Unity podrazumevano koristi C# 9. |

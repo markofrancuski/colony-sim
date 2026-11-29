@@ -13,6 +13,24 @@ Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pro�
 - Kad autor kaže „proveri“, pročitaj trenutne fajlove, navedi bagove (fajl:linija) i objasni zašto su greška. Bez izmena, osim ako se izričito traži.
 - Komunikacija je na **srpskom (latinica)**, a kod (imena, komentari) na **engleskom**.
 - **Smislena imena**: `bottomLeftVertexIndex`, ne `vert`; `seededRandom`, ne `rand`.
+- Agent sme sam da ažurira `CLAUDE.md` i `docs/ROADMAP.md` (status, odluke). Kod u `Assets/` ne dira bez izričitog zahteva.
+
+### Tok rada na jednom koraku
+
+1. **Objašnjenje:** agent objasni korak iz ROADMAP-a: ideju, nove promenljive i metode, gde žive (koje arhitekturno pravilo važi) i na šta treba paziti. Kad postoje dva pristupa, ukratko ih uporedi i preporuči jedan, a autor bira.
+2. **Mali delovi:** autor piše deo po deo, tako da posle svakog dela nešto može da se vidi u sceni (npr. enum → Lerp → slope → jedno pravilo → gizmo boje → ostala pravila).
+3. **„Proveri“:** agent čita `git status`/`git diff` i trenutne fajlove. Ako nema promena na disku, kaže to (verovatno fajl nije sačuvan). Navodi bagove sa `fajl:linija` i razlogom, odvojeno od sitnica, i predlaže sledeći korak.
+4. **Ponavljanje** dok pregled nema bagova.
+5. **Commit po zaokruženoj celini.** Pre commita treba proveriti Unity Console (crvene greške) i dodati `.meta` fajlove uz nove skripte i assete. Čisto formatiranje (npr. promena namespace stila) ide u poseban commit.
+6. **Ažuriranje dokumentacije:** status i „Urađeno / Ostalo“ u ROADMAP-u, nove odluke u tabeli „Odluke koje su donete“, nove klase u tabeli ispod.
+
+### Konvencije koda koje smo usvojili
+
+- Blok namespace `namespace GridSystem { }` (bez file-scoped, bez `csc.rsp`). Jedna klasa po fajlu.
+- Enumi: `ALL_CAPS`, eksplicitne vrednosti, `NONE = 0` kao „neinicijalizovano“, a novi članovi idu **na kraj**.
+- Bez alokacija (`new[]`, `params`, LINQ) u metodama koje se zovu često (pathfinding, `Update`).
+- Pravilo sveta može biti `const` u `Grid` (npr. `WaterLevel`). Granice i podešavanja idu u settings klasu koja se prosleđuje kao argument.
+- Debug: gizmo boje dolaze iz `CellTypeColors`. `NONE` je magenta, da se odmah vidi greška.
 
 ## Tehnički okvir
 
@@ -26,14 +44,18 @@ Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pro�
 2. **Mesh je samo slika podataka.** Nikad se ne čita kao izvor istine. Posle izmene podataka mesh se ponovo gradi.
 3. **Visina je po uglu, ne po ćeliji.** `CornerHeights[Size.x + 1, Size.y + 1]`. Susedne ćelije dele uglove, pa nema rupa, a izmena terena pravi rampe.
 4. **Ostali sistemi pitaju `Grid` preko API-ja** (`IsWalkable`, `GetMovementCost`, `CanBuild`...), a ne direktno nizove.
-5. **Podešavanja generisanja ne žive u `Grid`.** `NoiseScale` i `MaxTerrainHeight` se prosleđuju kao argumenti, a kasnije idu u `ScriptableObject`. `Grid` čuva samo stanje sveta i `Seed`.
+5. **Podešavanja generisanja ne žive u `Grid`.** `NoiseScale`, `MinTerrainHeight`, `MaxTerrainHeight` i `TerrainClassificationSettings` se prosleđuju kao argumenti, a kasnije idu u `ScriptableObject`. `Grid` čuva samo stanje sveta i `Seed`.
 6. `ServiceLocator` + `Bootstrapper` služe za globalne servise.
 
 ## Ključne klase
 
 | Klasa | Uloga |
 |---|---|
-| `Grid` | Podaci sveta: `Size`, `CellSize`, `Seed`, `CornerHeights`, `Cells`. Generisanje visina (Perlin + seed offset), konverzija ćelija ↔ world. |
-| `GridCell` (struct) | Jedna ćelija: indeksi, `Position` (centar na terenu), `IsOccupied`, `Type`. |
-| `CellType` (enum) | Tip terena (`GRASS`, `WATER`, `STONE`; proširuje se). |
-| `GridSystem` (MonoBehaviour) | Pravi `Grid`, gradi mesh terena (`MeshFilter`/`MeshRenderer`/`MeshCollider`), hover raycast na layer **Ground**, gizmosi za debug. |
+| `Grid` | Podaci sveta: `Size`, `CellSize`, `Seed`, `CornerHeights`, `Cells`, `const WaterLevel = 0`. Generisanje visina (`Mathf.Lerp(min, max, perlin)` + seed offset), `GetCellAverageCornerHeight`, `GetCellSlope`, privatni `ClassifyCell(x, z, settings)`, konverzija ćelija ↔ world. |
+| `GridCell` (struct) | Jedna ćelija: indeksi, `Position` (centar na terenu), `IsOccupied`, `Type` (sačuvan rezultat klasifikacije). Pazi: menjaj preko `Cells[x, z].Type = ...`, a ne preko lokalne kopije. |
+| `CellType` (enum) | `NONE = 0`, `WATER`, `SAND`, `CLIFF` (strmo), `MOUNTAIN` (visoko), `GRAVEL`, `CLAY`, `GRASS`, `DIRT`. |
+| `TerrainClassificationSettings` | `[Serializable]` granice klasifikacije (`MountainHeight`, `CliffSlope`, kasnije `BeachHeight`...). Polje u `GridSystem`, prosleđuje se `Grid.Initialize(settings)`. Kasnije ide u `ScriptableObject`. |
+| `CellTypeColors` (static) | `GetColor(CellType)`: boja po tipu za gizmose i vertex color. Prikaz, ne logika. |
+| `GridSystem` (MonoBehaviour) | Pravi `Grid`, gradi mesh terena (`MeshFilter`/`MeshRenderer`/`MeshCollider`), hover raycast na layer **Ground**, gizmosi za debug (sfere u boji tipa, hover = žičana sfera + labela). |
+
+Asseti: `Assets/Materials/` (`TerrainMaterial`, `WaterMaterial` za plane vode na `y = 0`).
