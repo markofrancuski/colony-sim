@@ -52,20 +52,47 @@ namespace GridSystem
             int seedHash = Seed.GetHashCode();
             System.Random seededRandom = new System.Random(seedHash);
 
-            float offsetX = seededRandom.Next(-10000, 10000);
-            float offsetZ = seededRandom.Next(-10000, 10000);
-
             CornerHeights = new float[Size.x + 1, Size.y + 1];
             AnimationCurve heightCurve = terrainGenerationSettings.HeightCurve;
             float minTerrainHeight = terrainGenerationSettings.MinTerrainHeight;
             float maxTerrainHeight = terrainGenerationSettings.MaxTerrainHeight;
             float noiseScale = terrainGenerationSettings.NoiseScale;
 
+            int octaveCount = terrainGenerationSettings.OctaveCount;
+            float lacunarity = terrainGenerationSettings.Lacunarity;
+            float persistence = terrainGenerationSettings.Persistence;
+
+            Vector2[] octaveOffsets = new Vector2[octaveCount];
+            octaveOffsets[0] = new Vector2(seededRandom.Next(-10000, 10000), seededRandom.Next(-10000, 10000));
+
+            float maxPossibleNoiseSum = 0;
+            float octaveAmplitude = 1f;
+
+            for (int i = 1; i < octaveCount; i++) 
+            {
+                octaveOffsets[i] = new Vector2(seededRandom.Next(-10000, 10000), seededRandom.Next(-10000, 10000));
+                maxPossibleNoiseSum += octaveAmplitude;
+                octaveAmplitude *= persistence;
+            }
+
             for (int z = 0; z <= Size.y; z++)
             {
                 for (int x = 0; x <= Size.x; x++)
                 {
-                    float noiseValue = Mathf.PerlinNoise((x * noiseScale) + offsetX, (z * noiseScale) + offsetZ);
+                    float frequency = 1f;
+                    float amplitude = 1f;
+                    float noiseSum = 0f;
+
+                    for (int octaveIndex = 0; octaveIndex < octaveCount; octaveIndex++) 
+                    {
+                        noiseSum += Mathf.PerlinNoise(
+                            (x * noiseScale * frequency) + octaveOffsets[octaveIndex].x, 
+                            (z * noiseScale * frequency) + octaveOffsets[octaveIndex].y
+                            ) * amplitude;
+                        frequency *= lacunarity;
+                        amplitude *= persistence;
+                    }
+                    float noiseValue = Mathf.Clamp01(noiseSum / maxPossibleNoiseSum);
                     CornerHeights[x, z] = Mathf.Lerp(minTerrainHeight, maxTerrainHeight, heightCurve.Evaluate(noiseValue));
                 }
             }

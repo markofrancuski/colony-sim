@@ -567,10 +567,6 @@ MonoBehaviour:
   _meshRenderer: {fileID: 1837347700}
   _meshCollider: {fileID: 1837347702}
   TerrainSeedName: banana
-  TerrainClassificationSettings:
-    MountainHeight: 3
-    CliffSlope: 1
-    BeachHeight: 0.3
   TerrainGenerationSettings:
     NoiseScale: 0.084
     MinTerrainHeight: -2
@@ -617,6 +613,13 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
+    OctaveCount: 4
+    Lacunarity: 2
+    Persistence: 0.5
+  TerrainClassificationSettings:
+    MountainHeight: 3
+    CliffSlope: 1
+    BeachHeight: 0.3
   ShouldDrawGizmos: 1
   ShouldDrawCenters: 1
   CenterGizmoSize: 0.1
