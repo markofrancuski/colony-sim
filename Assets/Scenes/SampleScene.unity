@@ -613,13 +613,14 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    OctaveCount: 4
-    Lacunarity: 2
-    Persistence: 0.5
+    OctaveCount: 6
+    Lacunarity: 5
+    Persistence: 0.153
   TerrainClassificationSettings:
     MountainHeight: 3
     CliffSlope: 1
     BeachHeight: 0.3
+  RegenerateOnInspectorChange: 0
   ShouldDrawGizmos: 1
   ShouldDrawCenters: 1
   CenterGizmoSize: 0.1

@@ -92,6 +92,7 @@ Koraci (od najjednostavnijeg):
    - Sitnica: element 0 i petlja od `1` u punjenju `octaveOffsets` mogu biti jedna petlja od `0`.
    - **Usput naučeno:** reset po uglu ide unutar petlje po `x`. Test „1 sloj = stari teren“ ne hvata bag kad svi slojevi koriste isti offset, pa se mora proveriti čitanjem koda. Ne prepisuj promenljivu jasnog značenja (`offsetX`) drugom vrednošću.
 4. ⬜ Ponovo podesiti granice klasifikacije na novom terenu.
+   - ✅ Alat: `GridSystem.RegenerateOnInspectorChange`. U Play modu `OnValidate` samo postavlja `_isRegenerationRequested`, a `Update` zove `RegenerateTerrain()` (novi `Grid` → visine → klasifikacija → mesh). Izmene u Play modu se gube na Stop: kopiraj ih preko ⋮ → Copy Component, pa posle Stop → Paste Component Values.
 5. ⬜ **Preset sveta (`ScriptableObject`):** `WorldGenerationPreset : ScriptableObject` sa dva polja, `TerrainGenerationSettings` i `TerrainClassificationSettings`. `GridSystem` dobija jedno polje `[SerializeField] WorldGenerationPreset _preset` umesto dva i prosleđuje njegove delove `Grid`-u. `Grid` i dalje prima obične `[Serializable]` klase i ne zna za SO. Seed **nije** deo preseta. Negativne vrednosti se ovde zaustavljaju u `OnValidate` (`Mathf.Max(0f, ...)`). Kasnije igrač bira preset („Jezera“, „Planinski“, „Ravnica“) kao scenario.
 
 Pazi:
@@ -204,4 +205,5 @@ Tutorijali i članci koje vredi pročitati pre ili tokom koraka. Agent dodaje no
 | Negativne vrednosti se seku u `OnValidate`, ne u `Grid` | `[Min]` važi samo u Inspectoru. `Grid` ne sme da piše u settings, a provera u `ClassifyCell` bi se ponavljala za svaku ćeliju. |
 | fBm se normalizuje zbirom amplituda (`maxPossibleNoiseSum`), ne min/max cele mape | Visina ugla zavisi samo od ugla, seed-a i podešavanja, a ne od veličine mape. Isti seed daje isti svet i za chunkove (Faza 4) i posle izmene dela terena. |
 | Offset po oktavi iz `seededRandom`, sloj 0 prvi | Slojevi su nezavisni (grebeni se ne poklapaju), a `OctaveCount = 1` daje isti svet kao pre oktava. |
+| Regeneracija iz Inspectora: `OnValidate` postavlja flag, `Update` regeneriše | Unity ne dozvoljava izmenu mesha i `MeshCollider`-a unutar `OnValidate` (zove se i pri serijalizaciji). Regeneriše se ceo `Grid`, ne samo visine, jer klasifikacija i boje zavise od visina. |
 | Blok namespace, bez `csc.rsp` | File-scoped namespace traži C# 10, a Unity podrazumevano koristi C# 9. |

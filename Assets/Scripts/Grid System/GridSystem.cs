@@ -32,6 +32,10 @@ namespace GridSystem
         public TerrainGenerationSettings TerrainGenerationSettings = new TerrainGenerationSettings();
         public TerrainClassificationSettings TerrainClassificationSettings = new TerrainClassificationSettings();
 
+        [Tooltip("Play mode only: rebuild the terrain whenever a value changes in the Inspector.")]
+        public bool RegenerateOnInspectorChange = true;
+        private bool _isRegenerationRequested = false;
+
         public void Start()
         {
             if (_meshRenderer == null)
@@ -50,6 +54,23 @@ namespace GridSystem
             _mesh = new Mesh();
             _mesh.name = "Terrain Mesh";
 
+            RegenerateTerrain();
+        }
+
+        private void Update()
+        {
+            if (_isRegenerationRequested)
+            {
+                _isRegenerationRequested = false;
+                RegenerateTerrain();
+            }
+
+            TestInput();
+        }
+
+        // Builds a new Grid from the current Inspector values and rebuilds the mesh from it.
+        private void RegenerateTerrain()
+        {
             Grid = new Grid(GridSize.x, GridSize.y, CellSize, TerrainSeedName);
             Grid.GenerateHeights(TerrainGenerationSettings);
             Grid.Initialize(TerrainClassificationSettings);
@@ -58,9 +79,15 @@ namespace GridSystem
             UpdateMesh();
         }
 
-        private void Update()
+        // Called by the Editor whenever a value changes in the Inspector.
+        // Only sets a flag: Unity does not allow mesh/collider changes inside OnValidate,
+        // so the actual regeneration happens in the next Update.
+        private void OnValidate()
         {
-            TestInput();
+            if (Application.isPlaying && RegenerateOnInspectorChange)
+            {
+                _isRegenerationRequested = true;
+            }
         }
 
         private void TestInput()
