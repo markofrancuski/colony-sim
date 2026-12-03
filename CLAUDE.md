@@ -6,6 +6,8 @@ Ovo je **originalna igra** inspirisana žanrom, a ne rekreacija neke postojeće 
 
 Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pročitaj ga pre početka rada i ažuriraj status kad se korak završi.
 
+Šta radi koje podešavanje terena: **[docs/TERRAIN_SETTINGS.md](docs/TERRAIN_SETTINGS.md)**. Ažuriraj ga kad se doda ili promeni polje u settings klasama.
+
 ## Kako radimo (važno za svakog agenta)
 
 - **Autor sam piše kod i uči.** Agent podrazumevano **objašnjava, vodi i pregleda**, a ne piše gotova rešenja. Kod piše samo kad ga autor izričito traži.

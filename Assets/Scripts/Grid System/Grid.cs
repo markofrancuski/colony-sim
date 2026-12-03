@@ -63,12 +63,11 @@ namespace GridSystem
             float persistence = terrainGenerationSettings.Persistence;
 
             Vector2[] octaveOffsets = new Vector2[octaveCount];
-            octaveOffsets[0] = new Vector2(seededRandom.Next(-10000, 10000), seededRandom.Next(-10000, 10000));
 
-            float maxPossibleNoiseSum = 0;
+            float maxPossibleNoiseSum = 0f;
             float octaveAmplitude = 1f;
 
-            for (int i = 1; i < octaveCount; i++) 
+            for (int i = 0; i < octaveCount; i++)
             {
                 octaveOffsets[i] = new Vector2(seededRandom.Next(-10000, 10000), seededRandom.Next(-10000, 10000));
                 maxPossibleNoiseSum += octaveAmplitude;

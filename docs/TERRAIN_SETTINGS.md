@@ -1,0 +1,68 @@
+# Podešavanja terena
+
+Šta radi koja vrednost na `GridSystem` komponenti i koju pomeriti kad teren ne izgleda kako treba.
+
+**Parametri** određuju karakter sveta (koliko vode, koliko strmo), a **seed** raspored (gde je šta). Dobri parametri daju dobar svet na većini seedova.
+
+## Kako nastaje teren
+
+Za svaki ugao: zbir oktava Perlina → deljenje zbirom amplituda (0..1) → `HeightCurve` → `Lerp(MinTerrainHeight, MaxTerrainHeight)` = visina. Zatim se svaka ćelija klasifikuje po prosečnoj visini i nagibu.
+
+## Mapa (`GridSystem`)
+
+| Polje | Podrazumevano | Šta radi |
+|---|---|---|
+| `GridSize` | 10×10 (scena: 100×100) | Broj ćelija. Veća mapa pokazuje veći deo istog šuma. |
+| `CellSize` | 1 | Širina ćelije u jedinicama sveta. Visine se ne menjaju, pa veća ćelija daje blaže padine na ekranu. |
+| `TerrainSeedName` | `seed` | Tekst iz kog nastaju offseti šuma. Menja raspored, ne karakter. |
+| `RegenerateOnInspectorChange` | uključeno | U Play modu ponovo gradi teren posle svake izmene u Inspectoru. |
+
+## Oblik terena (`TerrainGenerationSettings`)
+
+| Polje | Podrazumevano | Šta radi | Manje | Više |
+|---|---|---|---|---|
+| `NoiseScale` | 0.084 | Gustina najkrupnijih oblika. | Veća brda i jezera, ređa. | Mnogo sitnih brda i jezera. |
+| `MinTerrainHeight` | -2 | Visina kad kriva vrati 0. Voda je ispod 0. | Dublja voda, strmije padine. | Pliće; na 0 ili iznad nema vode. |
+| `MaxTerrainHeight` | 5 | Visina kad kriva vrati 1. | Niža i blaža brda. | Viša brda, više litica i planina. |
+| `HeightCurve` | plato 0.3–0.7 na 0.4 | Preslikava šum (vodoravna osa) u visinu (uspravna osa, 0..1). | | |
+| `OctaveCount` | 1 | Broj slojeva šuma. | Gladak teren. | Više sitnih detalja; preko 5–6 se jedva vidi. |
+| `Lacunarity` | 2 | Koliko puta je svaki sledeći sloj gušći. | Slojevi slične veličine. | Sitni detalji; preko 3 lako postaju šum od ugla do ugla. |
+| `Persistence` | 0.5 | Koliko puta je svaki sledeći sloj slabiji (0..1). | Glatko. | Hrapavo, više litica. |
+
+### `HeightCurve`
+
+- **Ravan deo** krive = ravnica. Širi plato = više ravnog.
+- **Visina platoa** određuje visinu ravnice: `Lerp(Min, Max, vrednost)`. Za -2 i 5, vrednost 0.4 daje 0.8.
+- **Deo ispod nivoa vode:** voda je gde je vrednost krive manja od `-Min / (Max - Min)`, za -2 i 5 oko 0.29.
+- **Strm deo** krive = strme padine.
+
+## Klasifikacija (`TerrainClassificationSettings`)
+
+Menja samo tipove i boje, ne oblik. Prvo ispunjeno pravilo odlučuje: voda → pesak → litica → planina → trava. Nivo vode je `Grid.WaterLevel = 0` (konstanta, nije podešavanje).
+
+| Polje | Podrazumevano | Uslov | Više znači |
+|---|---|---|---|
+| `BeachHeight` | 0.3 | `SAND`: visina < `BeachHeight` | Šira plaža. |
+| `CliffSlope` | 1 | `CLIFF`: razlika najvišeg i najnižeg ugla >= `CliffSlope` | Manje litica. |
+| `MountainHeight` | 2 | `MOUNTAIN`: visina >= `MountainHeight` | Manje planina. |
+
+Ako je ravnica niža od `BeachHeight`, cela postaje pesak. Ako je viša od `MountainHeight`, cela postaje planina.
+
+## Šta da pomerim
+
+| Problem | Probaj |
+|---|---|
+| Previše vode | Podigni `MinTerrainHeight` ili donji deo krive. |
+| Premalo vode | Spusti `MinTerrainHeight` ili donji deo krive. |
+| Nema mesta za gradnju | Širi plato, manji `NoiseScale`, manji `Persistence`. |
+| Sve je litica | Manji `Persistence` ili `Lacunarity`, ili veći `CliffSlope`. |
+| Sitna, nasumična brda | Manji `NoiseScale`. |
+| Previše glatko | Više oktava ili veći `Persistence`. |
+| Cela mapa je planina | Veći `MountainHeight`, proveri visinu platoa. |
+
+## Postupak
+
+1. Redosled: oblik (oktave, `NoiseScale`) → `HeightCurve` → granice.
+2. Menjaj jednu vrednost odjednom.
+3. Proveri na 5–6 seedova.
+4. Izmene u Play modu se gube na Stop: ⋮ → Copy Component, Stop, ⋮ → Paste Component Values.
