@@ -47,7 +47,7 @@ Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pro�
 2. **Mesh je samo slika podataka.** Nikad se ne čita kao izvor istine. Posle izmene podataka mesh se ponovo gradi.
 3. **Visina je po uglu, ne po ćeliji.** `CornerHeights[Size.x + 1, Size.y + 1]`. Susedne ćelije dele uglove, pa nema rupa, a izmena terena pravi rampe.
 4. **Ostali sistemi pitaju `Grid` preko API-ja** (`IsWalkable`, `GetMovementCost`, `CanBuild`...), a ne direktno nizove.
-5. **Podešavanja generisanja ne žive u `Grid`.** `TerrainGenerationSettings` i `TerrainClassificationSettings` se prosleđuju kao argumenti, a posle oktava idu u jedan `WorldGenerationPreset` (`ScriptableObject`). `Grid` nikad ne piše u settings. `Grid` čuva samo stanje sveta i `Seed`.
+5. **Podešavanja generisanja ne žive u `Grid`.** `TerrainGenerationSettings` i `TerrainClassificationSettings` se prosleđuju kao argumenti, a čuvaju se zajedno u `WorldGenerationPreset` (`ScriptableObject`). `Grid` nikad ne piše u settings. `Grid` čuva samo stanje sveta i `Seed`.
 6. `ServiceLocator` + `Bootstrapper` služe za globalne servise.
 
 ## Ključne klase
@@ -57,8 +57,9 @@ Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pro�
 | `Grid` | Podaci sveta: `Size`, `CellSize`, `Seed`, `CornerHeights`, `Cells`, `const WaterLevel = 0`. Generisanje visina (fBm: oktave Perlina sa offsetom po sloju iz seed-a, normalizovane zbirom amplituda → `HeightCurve` → `Mathf.Lerp(min, max, ...)`), `GetCellAverageCornerHeight`, `GetCellSlope`, `IsCellInside`, privatni `ClassifyCell(x, z, settings)`, konverzija ćelija ↔ world. |
 | `GridCell` (struct) | Jedna ćelija: indeksi, `Position` (centar na terenu), `IsOccupied`, `Type` (sačuvan rezultat klasifikacije). Pazi: menjaj preko `Cells[x, z].Type = ...`, a ne preko lokalne kopije. |
 | `CellType` (enum) | `NONE = 0`, `WATER`, `SAND`, `CLIFF` (strmo), `MOUNTAIN` (visoko), `GRAVEL`, `CLAY`, `GRASS`, `DIRT`. |
-| `TerrainClassificationSettings` | `[Serializable]` granice klasifikacije (`MountainHeight`, `CliffSlope`, kasnije `BeachHeight`...). Polje u `GridSystem`, prosleđuje se `Grid.Initialize(settings)`. Kasnije ide u `ScriptableObject`. |
+| `TerrainClassificationSettings` | `[Serializable]` granice klasifikacije (`MountainHeight`, `CliffSlope`, kasnije `BeachHeight`...). Deo `WorldGenerationPreset`-a, prosleđuje se `Grid.Initialize(settings)`. |
 | `TerrainGenerationSettings` | `[Serializable]` podešavanja oblika terena: `NoiseScale`, `MinTerrainHeight`, `MaxTerrainHeight`, `HeightCurve` (`AnimationCurve` pre `Lerp`-a), oktave (`OctaveCount`, `Lacunarity`, `Persistence`). Prosleđuje se `Grid.GenerateHeights(settings)`. |
+| `WorldGenerationPreset` (`ScriptableObject`) | Drži `Terrain` i `TerrainClassification`. `OnValidate` seče neispravne vrednosti i poziva `event Changed`. Asseti u `Assets/Settings/World Presets/`. |
 | `CellTypeColors` (static) | `GetColor(CellType)`: boja po tipu za gizmose i vertex color. Prikaz, ne logika. |
 | `GridSystem` (MonoBehaviour) | Pravi `Grid`, gradi mesh terena (`MeshFilter`/`MeshRenderer`/`MeshCollider`) sa vertex bojama (`GetVertexColor` = prosek ćelija oko ugla), hover raycast na layer **Ground**, gizmosi za debug (sfere u boji tipa, hover = žičana sfera + labela). |
 

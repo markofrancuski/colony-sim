@@ -26,11 +26,11 @@ namespace GridSystem
         private int[] _triangles;
         private Color[] _vertexColors;
 
-
-        public string TerrainSeedName = "seed";
         [Header("Terrain Settings")]
-        public TerrainGenerationSettings TerrainGenerationSettings = new TerrainGenerationSettings();
-        public TerrainClassificationSettings TerrainClassificationSettings = new TerrainClassificationSettings();
+        public string TerrainSeedName = "seed";
+        [SerializeField] private WorldGenerationPreset _worldPreset;
+        // The preset whose Changed event we are currently subscribed to.
+        private WorldGenerationPreset _subscribedPreset;
 
         [Tooltip("Play mode only: rebuild the terrain whenever a value changes in the Inspector.")]
         public bool RegenerateOnInspectorChange = true;
@@ -59,6 +59,8 @@ namespace GridSystem
 
         private void Update()
         {
+            SubscribeToPreset();
+
             if (_isRegenerationRequested)
             {
                 _isRegenerationRequested = false;
@@ -67,31 +69,76 @@ namespace GridSystem
 
             TestInput();
         }
-
-        // Builds a new Grid from the current Inspector values and rebuilds the mesh from it.
-        private void RegenerateTerrain()
-        {
-            Grid = new Grid(GridSize.x, GridSize.y, CellSize, TerrainSeedName);
-            Grid.GenerateHeights(TerrainGenerationSettings);
-            Grid.Initialize(TerrainClassificationSettings);
-
-            GenerateMesh();
-            UpdateMesh();
-        }
-
         // Called by the Editor whenever a value changes in the Inspector.
         // Only sets a flag: Unity does not allow mesh/collider changes inside OnValidate,
         // so the actual regeneration happens in the next Update.
         private void OnValidate()
         {
-            if (Application.isPlaying && RegenerateOnInspectorChange)
+            RequestRegeneration();
+        }
+
+        private void OnEnable()
+        {
+            SubscribeToPreset();
+        }
+
+        private void OnDisable()
+        {
+            UnsubscribeFromPreset();
+        }
+
+        // Keeps the subscription on the preset that is currently assigned, even if it was
+        // swapped in the Inspector. Cheap enough to call every frame.
+        private void SubscribeToPreset()
+        {
+            if (_subscribedPreset == _worldPreset)
             {
-                _isRegenerationRequested = true;
+                return;
             }
+
+            UnsubscribeFromPreset();
+
+            if (_worldPreset != null)
+            {
+                _worldPreset.Changed += RequestRegeneration;
+                _subscribedPreset = _worldPreset;
+            }
+        }
+
+        // Unsubscribes from the preset we actually subscribed to, not from the assigned one.
+        private void UnsubscribeFromPreset()
+        {
+            if (_subscribedPreset != null)
+            {
+                _subscribedPreset.Changed -= RequestRegeneration;
+                _subscribedPreset = null;
+            }
+        }
+
+        // Builds a new Grid from the current Inspector values and rebuilds the mesh from it.
+        private void RegenerateTerrain()
+        {
+            if (_worldPreset == null)
+            {
+                Debug.LogError("World preset is missing. Assign one to the GridSystem component.", this);
+                return;
+            }
+
+            Grid = new Grid(GridSize.x, GridSize.y, CellSize, TerrainSeedName);
+            Grid.GenerateHeights(_worldPreset.Terrain);
+            Grid.Initialize(_worldPreset.TerrainClassification);
+
+            GenerateMesh();
+            UpdateMesh();
         }
 
         private void TestInput()
         {
+            // No terrain yet, e.g. when no world preset is assigned.
+            if (Grid == null)
+            {
+                return;
+            }
 
             Ray camRay = Camera.main.ScreenPointToRay(Input.mousePosition);
             RaycastHit hit;
@@ -203,6 +250,13 @@ namespace GridSystem
             return colorSum / neighborCellCount;
         }
 
+        private void RequestRegeneration()
+        {
+            if (Application.isPlaying && RegenerateOnInspectorChange)
+            {
+                _isRegenerationRequested = true;
+            }
+        }
 
         private Vector2Int currentlyHovored = Vector2Int.zero;
         bool IsHit = false;

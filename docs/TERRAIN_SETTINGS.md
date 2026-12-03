@@ -1,6 +1,6 @@
 # Podešavanja terena
 
-Šta radi koja vrednost na `GridSystem` komponenti i koju pomeriti kad teren ne izgleda kako treba.
+Šta radi koja vrednost i koju pomeriti kad teren ne izgleda kako treba. Mapa i seed su na `GridSystem` komponenti, a oblik i klasifikacija na `WorldGenerationPreset` assetu (`Assets/Settings/World Presets/`).
 
 **Parametri** određuju karakter sveta (koliko vode, koliko strmo), a **seed** raspored (gde je šta). Dobri parametri daju dobar svet na većini seedova.
 
@@ -15,7 +15,8 @@ Za svaki ugao: zbir oktava Perlina → deljenje zbirom amplituda (0..1) → `Hei
 | `GridSize` | 10×10 (scena: 100×100) | Broj ćelija. Veća mapa pokazuje veći deo istog šuma. |
 | `CellSize` | 1 | Širina ćelije u jedinicama sveta. Visine se ne menjaju, pa veća ćelija daje blaže padine na ekranu. |
 | `TerrainSeedName` | `seed` | Tekst iz kog nastaju offseti šuma. Menja raspored, ne karakter. |
-| `RegenerateOnInspectorChange` | uključeno | U Play modu ponovo gradi teren posle svake izmene u Inspectoru. |
+| `_worldPreset` | `DefaultWorldPreset` u sceni | Koji preset se koristi. Može se zameniti i u Play modu. |
+| `RegenerateOnInspectorChange` | uključeno | U Play modu ponovo gradi teren posle izmene na komponenti ili na presetu. |
 
 ## Oblik terena (`TerrainGenerationSettings`)
 
@@ -65,4 +66,4 @@ Ako je ravnica niža od `BeachHeight`, cela postaje pesak. Ako je viša od `Moun
 1. Redosled: oblik (oktave, `NoiseScale`) → `HeightCurve` → granice.
 2. Menjaj jednu vrednost odjednom.
 3. Proveri na 5–6 seedova.
-4. Izmene u Play modu se gube na Stop: ⋮ → Copy Component, Stop, ⋮ → Paste Component Values.
+4. Izmene na preset assetu ostaju posle Stop-a. Izmene na `GridSystem` komponenti se gube: ⋮ → Copy Component, Stop, ⋮ → Paste Component Values.

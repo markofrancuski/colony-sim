@@ -567,59 +567,7 @@ MonoBehaviour:
   _meshRenderer: {fileID: 1837347700}
   _meshCollider: {fileID: 1837347702}
   TerrainSeedName: banana
-  TerrainGenerationSettings:
-    NoiseScale: 0.084
-    MinTerrainHeight: -2
-    MaxTerrainHeight: 5
-    HeightCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 0
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      - serializedVersion: 3
-        time: 0.3
-        value: 0.4
-        inSlope: 1.0000001
-        outSlope: 0
-        tangentMode: 65
-        weightedMode: 0
-        inWeight: 0.33333334
-        outWeight: 0.33333334
-      - serializedVersion: 3
-        time: 0.7
-        value: 0.4
-        inSlope: -0
-        outSlope: 1
-        tangentMode: 5
-        weightedMode: 0
-        inWeight: 0.33333334
-        outWeight: 0.33333334
-      - serializedVersion: 3
-        time: 1
-        value: 1
-        inSlope: 1
-        outSlope: 1
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0
-        outWeight: 0
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    OctaveCount: 6
-    Lacunarity: 5
-    Persistence: 0.153
-  TerrainClassificationSettings:
-    MountainHeight: 3
-    CliffSlope: 1
-    BeachHeight: 0.3
+  _worldPreset: {fileID: 11400000, guid: 685cbd6e0056bd54ba4233c8f908ca0d, type: 2}
   RegenerateOnInspectorChange: 0
   ShouldDrawGizmos: 1
   ShouldDrawCenters: 1
