@@ -51,8 +51,17 @@ MonoBehaviour:
       m_RotationOrder: 4
     OctaveCount: 4
     Lacunarity: 1.77
-    Persistence: 0.394
+    Persistence: 0.232
   TerrainClassification:
     MountainHeight: 2
     CliffSlope: 1
     BeachHeight: 0.3
+    GravelPatch:
+      NoiseScale: 0.1
+      Threshold: 0.778
+    ClayPatch:
+      NoiseScale: 0.1
+      Threshold: 0.833
+    DirtPatch:
+      NoiseScale: 0.1
+      Threshold: 0.749

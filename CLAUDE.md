@@ -58,6 +58,7 @@ Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pro�
 | `GridCell` (struct) | Jedna ćelija: indeksi, `Position` (centar na terenu), `IsOccupied`, `Type` (sačuvan rezultat klasifikacije). Pazi: menjaj preko `Cells[x, z].Type = ...`, a ne preko lokalne kopije. |
 | `CellType` (enum) | `NONE = 0`, `WATER`, `SAND`, `CLIFF` (strmo), `MOUNTAIN` (visoko), `GRAVEL`, `CLAY`, `GRASS`, `DIRT`. |
 | `TerrainClassificationSettings` | `[Serializable]` granice klasifikacije (`MountainHeight`, `CliffSlope`, kasnije `BeachHeight`...). Deo `WorldGenerationPreset`-a, prosleđuje se `Grid.Initialize(settings)`. |
+| `TerrainPatchSettings` | `[Serializable]` `NoiseScale` i `Threshold` za fleke jednog tipa (`GravelPatch`, `ClayPatch`, `DirtPatch` u `TerrainClassificationSettings`). |
 | `TerrainGenerationSettings` | `[Serializable]` podešavanja oblika terena: `NoiseScale`, `MinTerrainHeight`, `MaxTerrainHeight`, `HeightCurve` (`AnimationCurve` pre `Lerp`-a), oktave (`OctaveCount`, `Lacunarity`, `Persistence`). Prosleđuje se `Grid.GenerateHeights(settings)`. |
 | `WorldGenerationPreset` (`ScriptableObject`) | Drži `Terrain` i `TerrainClassification`. `OnValidate` seče neispravne vrednosti i poziva `event Changed`. Asseti u `Assets/Settings/World Presets/`. |
 | `CellTypeColors` (static) | `GetColor(CellType)`: boja po tipu za gizmose i vertex color. Prikaz, ne logika. |

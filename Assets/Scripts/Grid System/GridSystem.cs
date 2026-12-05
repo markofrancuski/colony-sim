@@ -213,7 +213,6 @@ namespace GridSystem
             _meshCollider.sharedMesh = _mesh;
         }
 
-
         private Color GetVertexColor(int cornerX, int cornerZ)
         {
             Color colorSum = Color.clear;

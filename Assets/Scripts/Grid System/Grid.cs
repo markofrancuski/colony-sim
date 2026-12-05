@@ -7,23 +7,35 @@ namespace GridSystem
     {
         public const float WaterLevel = 0f;
 
-        // Size of the Cell, Half of this number is Cells center.
+        /// <summary>
+        /// Size of the Cell, Half of this number is Cells center.
+        /// </summary>
         public float CellSize = 1;
-        // Size of the Grid.
+        /// <summary>
+        /// Size of the Grid.
+        /// </summary>
         public Vector2Int Size { get; private set; }
         public GridCell[,] Cells { get; private set; }
-
         public float[,] CornerHeights { get; private set; }
-
         public string Seed { get; private set; }
+
+        private readonly Vector2 _gravelPatchOffset;
+        private readonly Vector2 _clayPatchOffset;
+        private readonly Vector2 _dirtPatchOffset;
+        private const int PatchSeedSalt = 73856093;
 
         public Grid(int x, int y, float cellSize, string seed)
         {
             Size = new Vector2Int(x, y);
             CellSize = cellSize;
             Seed = seed;
-        }
 
+            System.Random patchRandom = new System.Random(seed.GetHashCode() ^ PatchSeedSalt);
+            _gravelPatchOffset = new Vector2(patchRandom.Next(-10000, 10000), patchRandom.Next(-10000, 10000));
+            _clayPatchOffset = new Vector2(patchRandom.Next(-10000, 10000), patchRandom.Next(-10000, 10000));
+            _dirtPatchOffset = new Vector2(patchRandom.Next(-10000, 10000), patchRandom.Next(-10000, 10000));
+
+        }
 
         public void Initialize(TerrainClassificationSettings settings)
         {
@@ -109,10 +121,11 @@ namespace GridSystem
             return average;
 
         }
-        // Find heighestCorner and the lowest corner for grid.
+        /// <summary>
+        /// Find heighestCorner and the lowest corner for grid.
+        /// </summary>
         public float GetCellSlope(int x, int z)
         {
-
             float min = Mathf.Min(Mathf.Min(CornerHeights[x, z], CornerHeights[x + 1, z]), Mathf.Min(CornerHeights[x, z + 1], CornerHeights[x + 1, z + 1]));
             float max = Mathf.Max(Mathf.Max(CornerHeights[x, z], CornerHeights[x + 1, z]), Mathf.Max(CornerHeights[x, z + 1], CornerHeights[x + 1, z + 1]));
 
@@ -127,6 +140,17 @@ namespace GridSystem
         {
             return cellX >= 0 && cellX < Size.x && cellZ >= 0 && cellZ < Size.y;
         }
+
+        private bool IsInPatch(int x, int z, Vector2 offset, TerrainPatchSettings patchSettings)
+        {
+            float sampleX = (x + 0.5f) * patchSettings.NoiseScale + offset.x;
+            float sampleZ = (z + 0.5f) * patchSettings.NoiseScale + offset.y;
+
+            float noise = Mathf.PerlinNoise(sampleX, sampleZ);
+
+            return noise > patchSettings.Threshold;
+        }
+
         public Vector3 CellToWorldPosition(int x, int z)
         {
             return new Vector3(
@@ -170,10 +194,23 @@ namespace GridSystem
                 return CellType.MOUNTAIN;
             }
 
+            if (IsInPatch(x,z, _gravelPatchOffset, settings.GravelPatch))
+            {
+                return CellType.GRAVEL;
+            }
+
+            if (IsInPatch(x, z, _clayPatchOffset, settings.ClayPatch))
+            {
+                return CellType.CLAY;
+            }
+
+            if (IsInPatch(x, z, _dirtPatchOffset, settings.DirtPatch))
+            {
+                return CellType.DIRT;
+            }
+
             return CellType.GRASS;
         }
-
-
 
     }
 }

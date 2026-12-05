@@ -19,6 +19,11 @@ namespace GridSystem
             Terrain.NoiseScale = Mathf.Max(0f, Terrain.NoiseScale);
             Terrain.OctaveCount = Mathf.Max(1, Terrain.OctaveCount);
             Terrain.Lacunarity = Mathf.Max(1, Terrain.Lacunarity);
+
+            TerrainClassification.GravelPatch.NoiseScale = Mathf.Max(0f, TerrainClassification.GravelPatch.NoiseScale);
+            TerrainClassification.ClayPatch.NoiseScale = Mathf.Max(0f, TerrainClassification.ClayPatch.NoiseScale);
+            TerrainClassification.DirtPatch.NoiseScale = Mathf.Max(0f, TerrainClassification.DirtPatch.NoiseScale);
+
             Changed?.Invoke();
         }
     }

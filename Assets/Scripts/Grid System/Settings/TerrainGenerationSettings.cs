@@ -5,6 +5,9 @@ namespace GridSystem
     [System.Serializable]
     public class TerrainGenerationSettings
     {
+        /// <summary>
+        /// How much generated map is zoomed.
+        /// </summary>
         public float NoiseScale = 0.084f;
         public float MinTerrainHeight = -2f;
         public float MaxTerrainHeight = 5f;

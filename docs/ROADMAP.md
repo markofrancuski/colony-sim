@@ -39,7 +39,7 @@ Sitnice koje su ostale: pravopis `currentlyHovored`, nema `IndexFormat.UInt32` n
 **Ostalo:**
 - ✅ `SAND`: polje `BeachHeight` (podrazumevano `0.3`) u `TerrainClassificationSettings`, uslov `cellAverageHeight < WaterLevel + settings.BeachHeight`, odmah posle vode, a pre litice. Strma obala je pesak.
 - ✅ Sitnica: `[Min(0)]` na `BeachHeight` i `CliffSlope` (negativna vrednost tiho gasi pravilo).
-- ⬜ Patch noise za `GRAVEL`/`CLAY` (i eventualno `DIRT`): sopstveni offset iz `seededRandom`, izvučen **posle** postojećih `offsetX`/`offsetZ` (isti seed = isti svet). Offset se čuva u `Grid`, jer `ClassifyCell` mora da radi i posle izmene terena.
+- ✅ Patch noise za `GRAVEL`/`CLAY`/`DIRT`: `TerrainPatchSettings` (`NoiseScale`, `Threshold`) po tipu u `TerrainClassificationSettings`. Offseti se u konstruktoru `Grid`-a izvlače iz posebnog `System.Random` (`seed.GetHashCode() ^ PatchSeedSalt`), pa ne zavise od `OctaveCount`. `Grid.IsInPatch` uzorkuje Perlin u centru ćelije.
 - ⬜ Provera na više seedova, na obojenom terenu (1.3 je gotov, commit `f881f12`). Čeka 1.4, jer se granice podešavaju na konačnom obliku terena.
 - ✅ Sitnica: `TryWorldPositionToCell` koristi `IsCellInside` umesto ponovljenog uslova.
 
@@ -210,3 +210,4 @@ Tutorijali i članci koje vredi pročitati pre ili tokom koraka. Agent dodaje no
 | Offset po oktavi iz `seededRandom`, sloj 0 prvi | Slojevi su nezavisni (grebeni se ne poklapaju), a `OctaveCount = 1` daje isti svet kao pre oktava. |
 | Regeneracija iz Inspectora: `OnValidate` postavlja flag, `Update` regeneriše | Unity ne dozvoljava izmenu mesha i `MeshCollider`-a unutar `OnValidate` (zove se i pri serijalizaciji). Regeneriše se ceo `Grid`, ne samo visine, jer klasifikacija i boje zavise od visina. |
 | Blok namespace, bez `csc.rsp` | File-scoped namespace traži C# 10, a Unity podrazumevano koristi C# 9. |
+| Offseti za fleke iz posebnog `System.Random` (seed hash XOR `PatchSeedSalt`) | Da su izvučeni posle oktava iz istog generatora, promena `OctaveCount` bi premestila sve fleke. |
