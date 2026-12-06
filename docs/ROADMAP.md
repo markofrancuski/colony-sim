@@ -47,13 +47,15 @@ Sitnice koje su ostale: pravopis `currentlyHovored`, nema `IndexFormat.UInt32` n
 
 **Gotovo kad:** gizmo sfere su obojene po tipu, `Type` se vidi na hover labeli, a pravila izgledaju prirodno na više seedova.
 
-### 1.2 Upitni API za gameplay ⬜
+### 1.2 Upitni API za gameplay ✅
 **Cilj:** ostali sistemi nikad ne čitaju nizove direktno.
-- `IsWalkable(x, z)`: voda i stena se ne mogu preći, isto važi za zauzetu ćeliju.
-- `GetMovementCost(x, z)`: zavisi od tipa i nagiba.
-- `CanBuild(x, z)`: nije voda, nije zauzeta, nagib ispod granice.
+- ✅ `IsWalkable(x, z)`: neprohodni su van mape, `WATER`, `CLIFF`, `NONE` i zauzeta ćelija. Planina je prohodna, samo skuplja.
+- ✅ `GetMovementCost(x, z, settings)`: osnovna cena tipa + nagib × `SlopeCostMultiplier`, a `Infinity` za neprohodno.
+- ✅ `CanBuild(x, z, settings)`: prohodna ćelija i nagib manji od `MaxBuildSlope`.
 
-**Gotovo kad:** hover labela prikazuje sva tri odgovora za ćeliju pod mišem.
+**Urađeno:** `TerrainRulesSettings` (`MaxBuildSlope`, `SlopeCostMultiplier`) je polje na `GridSystem`, a ne deo preseta, jer to nisu pravila generisanja. Osnovne cene po tipu su u privatnom `Grid.GetBaseMovementCost`. Hover labela ispisuje `Walkable`, `Cost` i `CanBuild`.
+
+**Gotovo kad:** hover labela prikazuje sva tri odgovora za ćeliju pod mišem. ✅
 
 ### 1.3 Boja terena po tipu (vertex color) ✅
 **Cilj:** teren se vizuelno razlikuje po tipu, bez gizmosa. Radi se **pre** završetka 1.1, jer se granice klasifikacije lakše podešavaju na obojenom terenu.
@@ -210,4 +212,6 @@ Tutorijali i članci koje vredi pročitati pre ili tokom koraka. Agent dodaje no
 | Offset po oktavi iz `seededRandom`, sloj 0 prvi | Slojevi su nezavisni (grebeni se ne poklapaju), a `OctaveCount = 1` daje isti svet kao pre oktava. |
 | Regeneracija iz Inspectora: `OnValidate` postavlja flag, `Update` regeneriše | Unity ne dozvoljava izmenu mesha i `MeshCollider`-a unutar `OnValidate` (zove se i pri serijalizaciji). Regeneriše se ceo `Grid`, ne samo visine, jer klasifikacija i boje zavise od visina. |
 | Blok namespace, bez `csc.rsp` | File-scoped namespace traži C# 10, a Unity podrazumevano koristi C# 9. |
+| Planina je prohodna (samo skuplja), litica nije | Litica je prepreka, a planina samo usporava, kako piše u odluci o `CLIFF` i `MOUNTAIN`. Zato `IsWalkable` ne blokira `MOUNTAIN`. |
+| `TerrainRulesSettings` na `GridSystem`, ne u `WorldGenerationPreset` | Pravila kretanja i gradnje nisu pravila generisanja sveta. Prosleđuju se metodama `Grid` kao argument (pravilo 5). |
 | Offseti za fleke iz posebnog `System.Random` (seed hash XOR `PatchSeedSalt`) | Da su izvučeni posle oktava iz istog generatora, promena `OctaveCount` bi premestila sve fleke. |

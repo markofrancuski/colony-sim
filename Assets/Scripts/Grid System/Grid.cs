@@ -141,6 +141,81 @@ namespace GridSystem
             return cellX >= 0 && cellX < Size.x && cellZ >= 0 && cellZ < Size.y;
         }
 
+        public bool IsWalkable(int x, int z)
+        {
+            if (!IsCellInside(x,z))
+            {
+                return false;
+            }
+
+            if (Cells[x,z].IsOccupied)
+            {
+                return false;
+            }
+
+            switch (Cells[x,z].Type)
+            {
+                case CellType.NONE:
+                case CellType.CLIFF:
+                case CellType.WATER:
+                    return false;
+
+                default:
+                    return true;
+            }
+        }
+
+        public float GetMovementCost(int x, int z, TerrainRulesSettings settings)
+        {
+            if (!IsWalkable(x,z))
+            {
+                return Mathf.Infinity;
+            }
+
+            GridCell cell = Cells[x, z];
+            return GetBaseMovementCost(cell.Type) + GetCellSlope(x,z) * settings.SlopeCostMultiplier;
+        }
+
+        public bool CanBuild(int x, int z, TerrainRulesSettings terrainRules)
+        {
+            if (!IsWalkable(x,z))
+            {
+                return false;
+            }
+
+            float cellSlope = GetCellSlope(x, z);
+            return cellSlope < terrainRules.MaxBuildSlope;
+        }
+
+        private float GetBaseMovementCost(CellType type)
+        {
+            switch (type)
+            {
+                case CellType.NONE:
+                    return 0f;
+
+                case CellType.GRASS:
+                case CellType.DIRT:
+                    return 1f;
+
+                case CellType.GRAVEL:
+                case CellType.SAND:
+                case CellType.CLAY:
+                    return 2f;
+
+                case CellType.WATER:
+                    return 3f;
+
+                case CellType.CLIFF:
+                    return 4f;
+
+                case CellType.MOUNTAIN:
+                    return 5f;
+
+                default:
+                    return 0f;
+            }
+        }
         private bool IsInPatch(int x, int z, Vector2 offset, TerrainPatchSettings patchSettings)
         {
             float sampleX = (x + 0.5f) * patchSettings.NoiseScale + offset.x;
@@ -194,7 +269,7 @@ namespace GridSystem
                 return CellType.MOUNTAIN;
             }
 
-            if (IsInPatch(x,z, _gravelPatchOffset, settings.GravelPatch))
+            if (IsInPatch(x, z, _gravelPatchOffset, settings.GravelPatch))
             {
                 return CellType.GRAVEL;
             }

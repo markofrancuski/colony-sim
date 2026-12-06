@@ -54,11 +54,12 @@ Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pro�
 
 | Klasa | Uloga |
 |---|---|
-| `Grid` | Podaci sveta: `Size`, `CellSize`, `Seed`, `CornerHeights`, `Cells`, `const WaterLevel = 0`. Generisanje visina (fBm: oktave Perlina sa offsetom po sloju iz seed-a, normalizovane zbirom amplituda → `HeightCurve` → `Mathf.Lerp(min, max, ...)`), `GetCellAverageCornerHeight`, `GetCellSlope`, `IsCellInside`, privatni `ClassifyCell(x, z, settings)`, konverzija ćelija ↔ world. |
+| `Grid` | Podaci sveta: `Size`, `CellSize`, `Seed`, `CornerHeights`, `Cells`, `const WaterLevel = 0`. Generisanje visina (fBm: oktave Perlina sa offsetom po sloju iz seed-a, normalizovane zbirom amplituda → `HeightCurve` → `Mathf.Lerp(min, max, ...)`), `GetCellAverageCornerHeight`, `GetCellSlope`, `IsCellInside`, upitni API (`IsWalkable`, `GetMovementCost`, `CanBuild`), privatni `ClassifyCell(x, z, settings)`, konverzija ćelija ↔ world. |
 | `GridCell` (struct) | Jedna ćelija: indeksi, `Position` (centar na terenu), `IsOccupied`, `Type` (sačuvan rezultat klasifikacije). Pazi: menjaj preko `Cells[x, z].Type = ...`, a ne preko lokalne kopije. |
 | `CellType` (enum) | `NONE = 0`, `WATER`, `SAND`, `CLIFF` (strmo), `MOUNTAIN` (visoko), `GRAVEL`, `CLAY`, `GRASS`, `DIRT`. |
 | `TerrainClassificationSettings` | `[Serializable]` granice klasifikacije (`MountainHeight`, `CliffSlope`, kasnije `BeachHeight`...). Deo `WorldGenerationPreset`-a, prosleđuje se `Grid.Initialize(settings)`. |
 | `TerrainPatchSettings` | `[Serializable]` `NoiseScale` i `Threshold` za fleke jednog tipa (`GravelPatch`, `ClayPatch`, `DirtPatch` u `TerrainClassificationSettings`). |
+| `TerrainRulesSettings` | `[Serializable]` pravila kretanja i gradnje (`MaxBuildSlope`, `SlopeCostMultiplier`). Živi na `GridSystem` komponenti, ne u presetu, i prosleđuje se `Grid.GetMovementCost` i `Grid.CanBuild`. |
 | `TerrainGenerationSettings` | `[Serializable]` podešavanja oblika terena: `NoiseScale`, `MinTerrainHeight`, `MaxTerrainHeight`, `HeightCurve` (`AnimationCurve` pre `Lerp`-a), oktave (`OctaveCount`, `Lacunarity`, `Persistence`). Prosleđuje se `Grid.GenerateHeights(settings)`. |
 | `WorldGenerationPreset` (`ScriptableObject`) | Drži `Terrain` i `TerrainClassification`. `OnValidate` seče neispravne vrednosti i poziva `event Changed`. Asseti u `Assets/Settings/World Presets/`. |
 | `CellTypeColors` (static) | `GetColor(CellType)`: boja po tipu za gizmose i vertex color. Prikaz, ne logika. |

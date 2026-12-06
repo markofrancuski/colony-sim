@@ -39,7 +39,7 @@ Za svaki ugao: zbir oktava Perlina → deljenje zbirom amplituda (0..1) → `Hei
 
 ## Klasifikacija (`TerrainClassificationSettings`)
 
-Menja samo tipove i boje, ne oblik. Prvo ispunjeno pravilo odlučuje: voda → pesak → litica → planina → trava. Nivo vode je `Grid.WaterLevel = 0` (konstanta, nije podešavanje).
+Menja samo tipove i boje, ne oblik. Prvo ispunjeno pravilo odlučuje: voda → pesak → litica → planina → šljunak → glina → zemlja → trava. Nivo vode je `Grid.WaterLevel = 0` (konstanta, nije podešavanje).
 
 | Polje | Podrazumevano | Uslov | Više znači |
 |---|---|---|---|
@@ -48,6 +48,30 @@ Menja samo tipove i boje, ne oblik. Prvo ispunjeno pravilo odlučuje: voda → p
 | `MountainHeight` | 2 | `MOUNTAIN`: visina >= `MountainHeight` | Manje planina. |
 
 Ako je ravnica niža od `BeachHeight`, cela postaje pesak. Ako je viša od `MountainHeight`, cela postaje planina.
+
+### Fleke (`TerrainPatchSettings`)
+
+Šljunak, glina i zemlja su fleke u onome što bi inače bila trava. Svaki tip ima svoje polje u `TerrainClassificationSettings` (`GravelPatch`, `ClayPatch`, `DirtPatch`) i **svoju noise mapu**, sa offsetom iz seed-a. Ćelija je u fleci kad je šum u njenom centru veći od `Threshold`. Fleke ne zavise od visine terena, pa se vide samo tamo gde pravila iznad nisu već odlučila (ne na vodi, pesku, litici i planini). Gde se preklapaju, pobeđuje prvi po redu: šljunak, pa glina, pa zemlja.
+
+| Polje | Podrazumevano | Šta radi | Manje | Više |
+|---|---|---|---|---|
+| `NoiseScale` | 0.1 | Veličina fleka. | Krupnije fleke. | Sitne, rasute fleke. |
+| `Threshold` (0..1) | 0.7 | Koliko mora da bude šum da bi ćelija bila fleka. | Više fleka. | Manje fleka; na 1 ih praktično nema. |
+
+Perlin se najčešće drži oko 0.5, pa mala promena `Threshold`-a oko 0.7–0.85 mnogo menja količinu fleka. Preset scene koristi oko 0.75–0.83.
+
+## Pravila kretanja i gradnje (`TerrainRulesSettings`)
+
+Ovo nisu podešavanja generisanja sveta, pa nisu u presetu. Polje `_terrainRulesSettings` je na `GridSystem` komponenti i prosleđuje se metodama `Grid.GetMovementCost` i `Grid.CanBuild`. Zato se izmene na komponenti gube na Stop (vidi „Postupak“).
+
+| Polje | Podrazumevano | Šta radi | Manje | Više |
+|---|---|---|---|---|
+| `MaxBuildSlope` (0..1) | 0.4 | `CanBuild` traži nagib ćelije **manji** od ove vrednosti. Treba da bude manja od `CliffSlope`. | Gradi se samo na skoro ravnom. | Gradi se i na padinama. |
+| `SlopeCostMultiplier` | 1 | Cena kretanja = osnovna cena tipa + nagib × ova vrednost. | Nagib skoro ne utiče na put. | Kolonisti zaobilaze padine. |
+
+Osnovna cena po tipu je u `Grid.GetBaseMovementCost`: trava i zemlja 1, šljunak, pesak i glina 2, planina 5. Neprohodne ćelije (`WATER`, `CLIFF`, `NONE` i zauzete) imaju cenu `Infinity`.
+
+Hover labela u Play modu (gizmosi uključeni) ispisuje `Walkable`, `Cost` i `CanBuild` za ćeliju pod mišem.
 
 ## Šta da pomerim
 
@@ -60,6 +84,10 @@ Ako je ravnica niža od `BeachHeight`, cela postaje pesak. Ako je viša od `Moun
 | Sitna, nasumična brda | Manji `NoiseScale`. |
 | Previše glatko | Više oktava ili veći `Persistence`. |
 | Cela mapa je planina | Veći `MountainHeight`, proveri visinu platoa. |
+| Previše šljunka, gline ili zemlje | Veći `Threshold` tog tipa. |
+| Fleke su sitne i rasute | Manji `NoiseScale` fleke. |
+| Nigde se ne može graditi (`CanBuild` je `False`) | Veći `MaxBuildSlope` ili širi plato krive. |
+| Kolonisti bi trebalo da zaobilaze padine | Veći `SlopeCostMultiplier`. |
 
 ## Postupak
 

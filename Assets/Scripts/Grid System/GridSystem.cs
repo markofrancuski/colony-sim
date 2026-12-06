@@ -32,6 +32,8 @@ namespace GridSystem
         // The preset whose Changed event we are currently subscribed to.
         private WorldGenerationPreset _subscribedPreset;
 
+        [SerializeField] private TerrainRulesSettings _terrainRulesSettings;
+
         [Tooltip("Play mode only: rebuild the terrain whenever a value changes in the Inspector.")]
         public bool RegenerateOnInspectorChange = true;
         private bool _isRegenerationRequested = false;
@@ -261,6 +263,7 @@ namespace GridSystem
         bool IsHit = false;
 
 #if UNITY_EDITOR
+
         [Space(20), Header("Gizmos:")]
         public bool ShouldDrawGizmos = false;
         [Space]
@@ -271,7 +274,14 @@ namespace GridSystem
         public float VerticesGizmoSize = 0.05f;
 
         GUIStyle style = new GUIStyle();
-
+        private string GetCellDebugText(int x, int z)
+        {
+            return Grid.Cells[x, z].ToString() +
+                "\n" +
+                $"Walkable: {Grid.IsWalkable(x,z)}\n" +
+                $"Cost: {Grid.GetMovementCost(x, z, _terrainRulesSettings):F2}\n" +
+                $"CanBuild: {Grid.CanBuild(x, z, _terrainRulesSettings)}";
+        }
         private void OnDrawGizmos()
         {
             if (!ShouldDrawGizmos)
@@ -292,7 +302,7 @@ namespace GridSystem
                             {
                                 style.normal.textColor = Gizmos.color;
                                 Gizmos.DrawWireSphere(Grid.Cells[i, j].Position, CenterGizmoSize * 2);
-                                Handles.Label(Grid.Cells[i, j].Position + Vector3.up * 0.5f, Grid.Cells[i, j].ToString(), style);
+                                Handles.Label(Grid.Cells[i, j].Position + Vector3.up * 0.75f, GetCellDebugText(i, j), style);
                                 continue;
                             }
                             Gizmos.DrawSphere(Grid.Cells[i, j].Position, CenterGizmoSize);
