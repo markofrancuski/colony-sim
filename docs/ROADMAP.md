@@ -23,9 +23,9 @@ Sitnice koje su ostale: pravopis `currentlyHovored`, nema `IndexFormat.UInt32` n
 
 ---
 
-## Faza 1: Temelj terena za gameplay 🔄
+## Faza 1: Temelj terena za gameplay ✅
 
-### 1.1 Klasifikacija tipa terena 🔄
+### 1.1 Klasifikacija tipa terena ✅
 **Cilj:** svaka ćelija dobija `CellType` prema pravilima.
 
 **Urađeno** (commit `1cff7c8`):
@@ -40,7 +40,7 @@ Sitnice koje su ostale: pravopis `currentlyHovored`, nema `IndexFormat.UInt32` n
 - ✅ `SAND`: polje `BeachHeight` (podrazumevano `0.3`) u `TerrainClassificationSettings`, uslov `cellAverageHeight < WaterLevel + settings.BeachHeight`, odmah posle vode, a pre litice. Strma obala je pesak.
 - ✅ Sitnica: `[Min(0)]` na `BeachHeight` i `CliffSlope` (negativna vrednost tiho gasi pravilo).
 - ✅ Patch noise za `GRAVEL`/`CLAY`/`DIRT`: `TerrainPatchSettings` (`NoiseScale`, `Threshold`) po tipu u `TerrainClassificationSettings`. Offseti se u konstruktoru `Grid`-a izvlače iz posebnog `System.Random` (`seed.GetHashCode() ^ PatchSeedSalt`), pa ne zavise od `OctaveCount`. `Grid.IsInPatch` uzorkuje Perlin u centru ćelije.
-- ⬜ Provera na više seedova, na obojenom terenu (1.3 je gotov, commit `f881f12`). Čeka 1.4, jer se granice podešavaju na konačnom obliku terena.
+- ✅ Provera na više seedova, na obojenom terenu. Preset je podešen: `NoiseScale = 0.04`, `MinTerrainHeight = -3` (manje i veće vodene površine), `BeachHeight = 0.66`, ređe fleke šljunka i gline (limitirani resursi). Doteruje se po potrebi posle 2.2.
 - ✅ Sitnica: `TryWorldPositionToCell` koristi `IsCellInside` umesto ponovljenog uslova.
 
 **Konačni redosled pravila** (prvo ispunjeno odlučuje): voda → pesak → litica → planina → šljunak/glina (noise) → trava/zemlja.
@@ -78,7 +78,7 @@ Koraci:
 
 **Gotovo kad:** voda, pesak, trava i stena se jasno vide na terenu.
 
-### 1.4 Oblik terena za gameplay ⬜
+### 1.4 Oblik terena za gameplay ✅
 **Cilj:** mapa ima velike celine (ravnice za gradnju, jezera, brda), a ne sitne nasumične talase. Radi se **pre** 1.2 i pre provere na više seedova, jer granice klasifikacije (`BeachHeight`, `CliffSlope`, `MountainHeight`) zavise od oblika terena.
 
 **Zašto sada izgleda nasumično:** jedan sloj Perlina (jedna oktava), linearni `Lerp` (svaka visina je podjednako česta) i, ranije, velika frekvencija (`NoiseScale = 0.3`, brdo na ~3 ćelije).
@@ -95,9 +95,9 @@ Koraci (od najjednostavnijeg):
    - **Usput naučeno:** reset po uglu ide unutar petlje po `x`. Test „1 sloj = stari teren“ ne hvata bag kad svi slojevi koriste isti offset, pa se mora proveriti čitanjem koda. Ne prepisuj promenljivu jasnog značenja (`offsetX`) drugom vrednošću.
 4. ✅ Ponovo podesiti granice klasifikacije na novom terenu. Radi se **posle** koraka 5. Parametri su prihvaćeni kao dovoljno dobri za sada i doteruju se po potrebi (posebno posle 1.2 i 2.2, kad se vidi šta gameplay traži).
    - ✅ Alat: `GridSystem.RegenerateOnInspectorChange`. U Play modu `OnValidate` samo postavlja `_isRegenerationRequested`, a `Update` zove `RegenerateTerrain()` (novi `Grid` → visine → klasifikacija → mesh). Izmene u Play modu se gube na Stop: kopiraj ih preko ⋮ → Copy Component, pa posle Stop → Paste Component Values.
-5. 🔄 **Preset sveta (`ScriptableObject`):** `WorldGenerationPreset : ScriptableObject` sa dva polja, `TerrainGenerationSettings` i `TerrainClassificationSettings`. `GridSystem` dobija jedno polje `[SerializeField] WorldGenerationPreset _preset` umesto dva i prosleđuje njegove delove `Grid`-u. `Grid` i dalje prima obične `[Serializable]` klase i ne zna za SO. Seed **nije** deo preseta. Negativne vrednosti se ovde zaustavljaju u `OnValidate` (`Mathf.Max(0f, ...)`). Kasnije igrač bira preset („Jezera“, „Planinski“, „Ravnica“) kao scenario.
+5. ✅ **Preset sveta (`ScriptableObject`):** `WorldGenerationPreset : ScriptableObject` sa dva polja, `TerrainGenerationSettings` i `TerrainClassificationSettings`. `GridSystem` dobija jedno polje `[SerializeField] WorldGenerationPreset _preset` umesto dva i prosleđuje njegove delove `Grid`-u. `Grid` i dalje prima obične `[Serializable]` klase i ne zna za SO. Seed **nije** deo preseta. Negativne vrednosti se ovde zaustavljaju u `OnValidate` (`Mathf.Max(0f, ...)`). Kasnije igrač bira preset („Jezera“, „Planinski“, „Ravnica“) kao scenario.
    - **Urađeno:** `Settings/WorldGenerationPreset.cs` (polja `Terrain` i `TerrainClassification`, `event Changed` koji se poziva iz `OnValidate`), asset `Assets/Settings/World Presets/DefaultWorldPreset.asset`, polje `GridSystem._worldPreset`. `GridSystem` se pretplaćuje preko `SubscribeToPreset()` i pamti `_subscribedPreset`, pa radi i zamena preseta u Play modu. Prazan preset daje `Debug.LogError`.
-   - **Ostalo:** potvrda u Play modu (izmena asseta regeneriše teren, zamena preseta, polje na None).
+   - **Potvrđeno** u Play modu (izmena asseta regeneriše teren, zamena preseta, polje na None).
 
 Pazi:
 - Podešavanja (`AnimationCurve`, broj oktava, `lacunarity`, `persistence`) ne žive u `Grid` (pravilo 5). Nova polja za oktave idu u `TerrainGenerationSettings`.
@@ -214,4 +214,6 @@ Tutorijali i članci koje vredi pročitati pre ili tokom koraka. Agent dodaje no
 | Blok namespace, bez `csc.rsp` | File-scoped namespace traži C# 10, a Unity podrazumevano koristi C# 9. |
 | Planina je prohodna (samo skuplja), litica nije | Litica je prepreka, a planina samo usporava, kako piše u odluci o `CLIFF` i `MOUNTAIN`. Zato `IsWalkable` ne blokira `MOUNTAIN`. |
 | `TerrainRulesSettings` na `GridSystem`, ne u `WorldGenerationPreset` | Pravila kretanja i gradnje nisu pravila generisanja sveta. Prosleđuju se metodama `Grid` kao argument (pravilo 5). |
+| Manje vode: manji `NoiseScale` i viši `MinTerrainHeight` | Nivo vode na krivi je `-Min / (Max - Min)`. Manja frekvencija pravi veća jezera, a viši `Min` pomera nivo vode u rep raspodele, pa je vode manje. |
+| Fleke šljunka i gline su retke | Šljunak i glina su materijal za gradnju i zanat, pa su nalazišta, a ne pozadina. Resursi iz Faze 3 (drvo, kamen, ruda) su objekti i ne zavise od pragova fleka. |
 | Offseti za fleke iz posebnog `System.Random` (seed hash XOR `PatchSeedSalt`) | Da su izvučeni posle oktava iz istog generatora, promena `OctaveCount` bi premestila sve fleke. |

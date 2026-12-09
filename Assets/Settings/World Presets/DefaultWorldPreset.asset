@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: DefaultWorldPreset
   m_EditorClassIdentifier: Assembly-CSharp::GridSystem.WorldGenerationPreset
   Terrain:
-    NoiseScale: 0.084
-    MinTerrainHeight: -4.67
+    NoiseScale: 0.04
+    MinTerrainHeight: -3
     MaxTerrainHeight: 7
     HeightCurve:
       serializedVersion: 2
@@ -22,26 +22,35 @@ MonoBehaviour:
       - serializedVersion: 3
         time: 0
         value: 0
-        inSlope: 0.99054646
-        outSlope: 0.99054646
+        inSlope: 1.2793742
+        outSlope: 1.2793742
         tangentMode: 34
         weightedMode: 0
         inWeight: 0
         outWeight: 0.33333334
       - serializedVersion: 3
-        time: 0.51045287
-        value: 0.5056273
-        inSlope: 0.032833625
-        outSlope: 0.032833625
+        time: 0.3877722
+        value: 0.4961058
+        inSlope: 0.35848382
+        outSlope: 0.35848382
         tangentMode: 0
         weightedMode: 0
         inWeight: 0.33333334
-        outWeight: 0.08014028
+        outWeight: 0.118172616
+      - serializedVersion: 3
+        time: 0.79359084
+        value: 0.5815684
+        inSlope: 0.08867057
+        outSlope: 0.08867057
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.17997058
       - serializedVersion: 3
         time: 1
         value: 1
-        inSlope: 1.0098573
-        outSlope: 1.0098573
+        inSlope: 2.0271947
+        outSlope: 2.0271947
         tangentMode: 34
         weightedMode: 0
         inWeight: 0.33333334
@@ -49,19 +58,19 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    OctaveCount: 4
+    OctaveCount: 3
     Lacunarity: 1.77
     Persistence: 0.232
   TerrainClassification:
-    MountainHeight: 2
-    CliffSlope: 1
-    BeachHeight: 0.3
+    MountainHeight: 3.4
+    CliffSlope: 0.7
+    BeachHeight: 0.66
     GravelPatch:
       NoiseScale: 0.1
-      Threshold: 0.778
+      Threshold: 0.85
     ClayPatch:
       NoiseScale: 0.1
-      Threshold: 0.833
+      Threshold: 0.83
     DirtPatch:
       NoiseScale: 0.1
-      Threshold: 0.749
+      Threshold: 0.8

@@ -558,7 +558,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd3a2d63328aea84f84e3e64506a4a7d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GridSystem.GridSystem
-  GridSize: {x: 100, y: 100}
+  GridSize: {x: 128, y: 128}
   CellSize: 1
   LayerMask:
     serializedVersion: 2
@@ -568,6 +568,9 @@ MonoBehaviour:
   _meshCollider: {fileID: 1837347702}
   TerrainSeedName: banana
   _worldPreset: {fileID: 11400000, guid: 65031a6b95765b1408cef00d5f82ed5c, type: 2}
+  _terrainRulesSettings:
+    MaxBuildSlope: 0.4
+    SlopeCostMultiplier: 1
   RegenerateOnInspectorChange: 1
   ShouldDrawGizmos: 1
   ShouldDrawCenters: 1
