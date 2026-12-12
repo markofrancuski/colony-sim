@@ -8,11 +8,11 @@ namespace GridSystem
     [RequireComponent(typeof(MeshFilter))]
     [RequireComponent(typeof(MeshRenderer))]
     [RequireComponent(typeof(MeshCollider))]
-    public class GridSystem : MonoBehaviour
+    public class GridGenerator : MonoBehaviour
     {
+        [Header("Grid Settings: ")]
         public Vector2Int GridSize = new Vector2Int(10, 10);
         public float CellSize = 1f;
-
         public Grid Grid;
 
         public LayerMask LayerMask;
@@ -31,8 +31,10 @@ namespace GridSystem
         [SerializeField] private WorldGenerationPreset _worldPreset;
         // The preset whose Changed event we are currently subscribed to.
         private WorldGenerationPreset _subscribedPreset;
-
-        [SerializeField] private TerrainRulesSettings _terrainRulesSettings;
+        [field: SerializeField] public TerrainRulesSettings TerrainRulesSettings
+        {
+            get; private set;
+        }
 
         [Tooltip("Play mode only: rebuild the terrain whenever a value changes in the Inspector.")]
         public bool RegenerateOnInspectorChange = true;
@@ -69,7 +71,7 @@ namespace GridSystem
                 RegenerateTerrain();
             }
 
-            TestInput();
+            TryGetCellUnderPointer();
         }
         // Called by the Editor whenever a value changes in the Inspector.
         // Only sets a flag: Unity does not allow mesh/collider changes inside OnValidate,
@@ -134,7 +136,10 @@ namespace GridSystem
             UpdateMesh();
         }
 
-        private void TestInput()
+        [field:SerializeField, InspectorReadOnly] public bool IsCellHit { get; private set; } = false;
+        [field:SerializeField, InspectorReadOnly] public Vector2Int HitCellPosition { get; private set; }
+
+        private void TryGetCellUnderPointer()
         {
             // No terrain yet, e.g. when no world preset is assigned.
             if (Grid == null)
@@ -148,14 +153,13 @@ namespace GridSystem
 
             if (hit.collider == null)
             {
-                currentlyHovored = Vector2Int.zero;
-                IsHit = false;
+                IsCellHit = false;
                 return;
             }
-            IsHit = Grid.TryWorldPositionToCell(hit.point, out Vector2Int cell);
-            if (IsHit)
+            IsCellHit = Grid.TryWorldPositionToCell(hit.point, out Vector2Int cell);
+            if (IsCellHit)
             {
-                currentlyHovored = cell;
+                HitCellPosition = cell;
             }
         }
 
@@ -259,8 +263,6 @@ namespace GridSystem
             }
         }
 
-        private Vector2Int currentlyHovored = Vector2Int.zero;
-        bool IsHit = false;
 
 #if UNITY_EDITOR
 
@@ -279,8 +281,8 @@ namespace GridSystem
             return Grid.Cells[x, z].ToString() +
                 "\n" +
                 $"Walkable: {Grid.IsWalkable(x,z)}\n" +
-                $"Cost: {Grid.GetMovementCost(x, z, _terrainRulesSettings):F2}\n" +
-                $"CanBuild: {Grid.CanBuild(x, z, _terrainRulesSettings)}";
+                $"Cost: {Grid.GetMovementCost(x, z, TerrainRulesSettings):F2}\n" +
+                $"CanBuild: {Grid.CanBuild(x, z, TerrainRulesSettings)}";
         }
         private void OnDrawGizmos()
         {
@@ -298,7 +300,7 @@ namespace GridSystem
                         {
                             Gizmos.color = CellTypeColors.GetColor(Grid.Cells[i, j].Type);
 
-                            if (i == currentlyHovored.x && j == currentlyHovored.y && IsHit)
+                            if (i == HitCellPosition.x && j == HitCellPosition.y && IsCellHit)
                             {
                                 style.normal.textColor = Gizmos.color;
                                 Gizmos.DrawWireSphere(Grid.Cells[i, j].Position, CenterGizmoSize * 2);

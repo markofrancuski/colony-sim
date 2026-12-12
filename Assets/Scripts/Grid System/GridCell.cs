@@ -10,7 +10,6 @@ namespace GridSystem
         public bool IsOccupied;
         public CellType Type;
 
-
         public override string ToString()
         {
             return $"Cell [{IndexX}, {IndexY}]\nPos: {Position}\nType:{Type}";

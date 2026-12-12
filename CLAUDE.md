@@ -59,10 +59,12 @@ Detaljan plan i status svih koraka: **[docs/ROADMAP.md](docs/ROADMAP.md)**. Pro�
 | `CellType` (enum) | `NONE = 0`, `WATER`, `SAND`, `CLIFF` (strmo), `MOUNTAIN` (visoko), `GRAVEL`, `CLAY`, `GRASS`, `DIRT`. |
 | `TerrainClassificationSettings` | `[Serializable]` granice klasifikacije (`MountainHeight`, `CliffSlope`, kasnije `BeachHeight`...). Deo `WorldGenerationPreset`-a, prosleđuje se `Grid.Initialize(settings)`. |
 | `TerrainPatchSettings` | `[Serializable]` `NoiseScale` i `Threshold` za fleke jednog tipa (`GravelPatch`, `ClayPatch`, `DirtPatch` u `TerrainClassificationSettings`). |
-| `TerrainRulesSettings` | `[Serializable]` pravila kretanja i gradnje (`MaxBuildSlope`, `SlopeCostMultiplier`). Živi na `GridSystem` komponenti, ne u presetu, i prosleđuje se `Grid.GetMovementCost` i `Grid.CanBuild`. |
+| `TerrainRulesSettings` | `[Serializable]` pravila kretanja i gradnje (`MaxBuildSlope`, `SlopeCostMultiplier`). Živi na `GridGenerator` komponenti, ne u presetu, i prosleđuje se `Grid.GetMovementCost` i `Grid.CanBuild`. |
 | `TerrainGenerationSettings` | `[Serializable]` podešavanja oblika terena: `NoiseScale`, `MinTerrainHeight`, `MaxTerrainHeight`, `HeightCurve` (`AnimationCurve` pre `Lerp`-a), oktave (`OctaveCount`, `Lacunarity`, `Persistence`). Prosleđuje se `Grid.GenerateHeights(settings)`. |
 | `WorldGenerationPreset` (`ScriptableObject`) | Drži `Terrain` i `TerrainClassification`. `OnValidate` seče neispravne vrednosti i poziva `event Changed`. Asseti u `Assets/Settings/World Presets/`. |
 | `CellTypeColors` (static) | `GetColor(CellType)`: boja po tipu za gizmose i vertex color. Prikaz, ne logika. |
-| `GridSystem` (MonoBehaviour) | Pravi `Grid`, gradi mesh terena (`MeshFilter`/`MeshRenderer`/`MeshCollider`) sa vertex bojama (`GetVertexColor` = prosek ćelija oko ugla), hover raycast na layer **Ground**, gizmosi za debug (sfere u boji tipa, hover = žičana sfera + labela). |
+| `GridGenerator` (MonoBehaviour, namespace `GridSystem`) | Pravi `Grid`, gradi mesh terena (`MeshFilter`/`MeshRenderer`/`MeshCollider`) sa vertex bojama (`GetVertexColor` = prosek ćelija oko ugla), hover raycast na layer **Ground** (`IsCellHit`, `HitCellPosition`), gizmosi za debug (sfere u boji tipa, hover = žičana sfera + labela). |
+| `BuildingPlacer` (MonoBehaviour) | Na klik zove `Grid.TryOccupyCell` za ćeliju pod mišem i pravi placeholder kocku. |
+| `InspectorReadOnlyAttribute` | Polje vidljivo, ali ne i izmenljivo u Inspectoru. Drawer je u `Assets/Scripts/Attributes/Editor/`. |
 
 Asseti: `Assets/Materials/` (`TerrainMaterial` koristi `Assets/Shaders/TerrainVertexColor.shadergraph`, `WaterMaterial` za plane vode na `y = 0`).

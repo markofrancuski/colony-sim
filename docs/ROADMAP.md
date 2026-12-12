@@ -111,12 +111,16 @@ FastNoiseLite, više noise mapa (kontinentalnost, vlažnost) i biomi ostaju u Fa
 
 ---
 
-## Faza 2: Prvi gameplay (vertical slice) ⬜
+## Faza 2: Prvi gameplay (vertical slice) 🔄
 
-### 2.1 Postavljanje objekata ⬜
+### 2.1 Postavljanje objekata ✅
 - Klik na ćeliju postavlja placeholder zgradu (kocku) na `CellToWorldPosition` i označava `IsOccupied`.
 - Gradnja je dozvoljena samo ako je `CanBuild` tačno.
 - Kasnije: zgrade preko više ćelija i ravnanje terena ispod zgrade.
+
+**Urađeno:** `BuildingPlacer` (uključuje se poljem `IsBuildingActive`) čita `GridGenerator.IsCellHit` i `HitCellPosition` i zove `Grid.TryOccupyCell`, koji proverava `CanBuild` i postavlja `IsOccupied`. `GridSystem` komponenta je preimenovana u `GridGenerator` i registruje se u `ServiceLocator` preko `Bootstrapper`-a. Potvrđeno u Play modu.
+
+**Sitnice koje su ostale:** polje `BuildingPrefab` se još ne koristi (`Place` pravi `CreatePrimitive` kocku), kocka je do pola u terenu, regeneracija terena ne briše postavljene kocke, a `Plane` vode u sceni ima skalu `1` (za mrežu 128×128 treba `12.8`).
 
 ### 2.2 Pathfinding (A*) ⬜
 - A* po gridu ćelija. Koristi **samo** `IsWalkable` i `GetMovementCost`.

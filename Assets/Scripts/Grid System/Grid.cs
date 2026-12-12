@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace GridSystem
@@ -187,6 +188,44 @@ namespace GridSystem
             return cellSlope < terrainRules.MaxBuildSlope;
         }
 
+        public Vector3 CellToWorldPosition(int x, int z)
+        {
+            return new Vector3(
+                x * CellSize + CellSize / 2f,
+                GetCellAverageCornerHeight(x, z),
+                z * CellSize + CellSize / 2f
+                );
+        }
+        public Vector3 CellToWorldPosition(Vector2Int position)
+        {
+            return new Vector3(
+              position.x * CellSize + CellSize / 2f,
+              GetCellAverageCornerHeight(position.x, position.y),
+              position.y * CellSize + CellSize / 2f
+            );
+        }
+
+        public bool TryWorldPositionToCell(Vector3 worldPosition, out Vector2Int cell)
+        {
+            cell = new Vector2Int(
+                Mathf.FloorToInt(worldPosition.x / CellSize),
+                Mathf.FloorToInt(worldPosition.z / CellSize)
+                );
+
+            return IsCellInside(cell.x, cell.y);
+        }
+
+        public bool TryOccupyCell(Vector2Int cell, TerrainRulesSettings terrainRules)
+        {
+            if (!CanBuild(cell.x, cell.y, terrainRules))
+            {
+                return false;
+            }
+
+            Cells[cell.x, cell.y].IsOccupied = true;
+            return true;
+        }
+
         private float GetBaseMovementCost(CellType type)
         {
             switch (type)
@@ -224,24 +263,6 @@ namespace GridSystem
             float noise = Mathf.PerlinNoise(sampleX, sampleZ);
 
             return noise > patchSettings.Threshold;
-        }
-
-        public Vector3 CellToWorldPosition(int x, int z)
-        {
-            return new Vector3(
-                x * CellSize + CellSize / 2f,
-                GetCellAverageCornerHeight(x,z),
-                z * CellSize + CellSize / 2f
-                );
-        }
-        public bool TryWorldPositionToCell(Vector3 worldPosition, out Vector2Int cell)
-        {
-            cell = new Vector2Int(
-                Mathf.FloorToInt(worldPosition.x / CellSize),
-                Mathf.FloorToInt(worldPosition.z / CellSize)
-                );
-
-            return IsCellInside(cell.x, cell.y);
         }
 
         private CellType ClassifyCell(int x, int z, TerrainClassificationSettings settings)
@@ -286,6 +307,5 @@ namespace GridSystem
 
             return CellType.GRASS;
         }
-
     }
 }
