@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GridSystem.Pathfinding
@@ -9,6 +10,8 @@ namespace GridSystem.Pathfinding
 
         public Vector2Int StartPos;
         public Vector2Int GoalPos;
+
+        private List<Vector2Int> _path;
 
         [InspectorReadOnly] public GridGenerator GridSystem;
 
@@ -26,8 +29,8 @@ namespace GridSystem.Pathfinding
         {
             if (Input.GetMouseButtonUp(0) && GridSystem.IsCellHit)
             {
-                StartPos = GridSystem.HitCellPosition;
-                GridSystem.PathFinding.GetPath(StartPos, GoalPos);
+                GoalPos = GridSystem.HitCellPosition;
+                _path = GridSystem.PathFinding.GetPath(StartPos, GoalPos);
             }
         }
 
@@ -55,9 +58,23 @@ namespace GridSystem.Pathfinding
             }
             Gizmos.color = Color.black;
 
-            foreach (GridCell cell in GridSystem.PathFinding.VisitedCells)
+            foreach (Vector2Int cellPosition in GridSystem.PathFinding.CameFrom.Keys)
             {
-                Gizmos.DrawSphere(cell.Position, 0.15f);
+                Gizmos.DrawSphere(GridSystem.Grid.Cells[cellPosition.x, cellPosition.y].Position, 0.15f);
+            }
+
+            if (_path != null)
+            {
+                Gizmos.color = Color.yellow;
+                for (int i = 0; i < _path.Count; i++)
+                {
+                    Gizmos.DrawSphere(GridSystem.Grid.Cells[_path[i].x, _path[i].y].Position, 0.25f);
+                    if (i < _path.Count - 1)
+                    {
+                        Gizmos.DrawLine(GridSystem.Grid.Cells[_path[i].x, _path[i].y].Position, GridSystem.Grid.Cells[_path[i + 1].x, _path[i + 1].y].Position);
+                    }
+                }
+
             }
         }
 

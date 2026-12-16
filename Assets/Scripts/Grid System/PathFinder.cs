@@ -5,9 +5,22 @@ namespace GridSystem.Pathfinding
 {
     public class PathFinder : IPathFinder
     {
+
+        private static readonly Vector2Int[] NeighbourOffsets = new Vector2Int[]
+        {
+            Vector2Int.left,
+            Vector2Int.right,
+            Vector2Int.down,
+            Vector2Int.up,
+        };
+
         private Grid _grid;
 
-        public HashSet<GridCell> VisitedCells = new HashSet<GridCell>();
+        /// <summary>
+        /// Key: Current/Visited Cell <br/>
+        /// Value: From Which cell we came from
+        /// </summary>
+        public Dictionary<Vector2Int, Vector2Int> CameFrom = new();
 
         public PathFinder(Grid grid)
         {
@@ -18,64 +31,68 @@ namespace GridSystem.Pathfinding
         {
             Queue<Vector2Int> queue = new Queue<Vector2Int>();
             List<Vector2Int> path = new List<Vector2Int>();
-            VisitedCells.Clear();
 
-            if (!_grid.IsWalkable(start.x, start.y))
+            CameFrom.Clear();
+
+            if (!_grid.IsWalkable(start.x, start.y) || !_grid.IsWalkable(goal.x, goal.y))
             {
                 return path;
             }
 
             queue.Enqueue(start);
-            VisitedCells.Add(_grid.Cells[start.x, start.y]);
+            CameFrom[start] = start;
 
             while (queue.Count > 0) 
             { 
                 Vector2Int currentPosition = queue.Dequeue();
+
+                if (currentPosition == goal)
+                {
+                    break;
+                }
+
                 if (_grid.IsCellInside(currentPosition.x, currentPosition.y))
                 {
                     GridCell currentCell = _grid.Cells[currentPosition.x, currentPosition.y];
 
-                    foreach (var neighbouringCell in GetNeighbours(currentCell, VisitedCells))
+                    foreach (var neighbouringCell in GetNeighbours(currentCell))
                     {
-                        VisitedCells.Add(_grid.Cells[neighbouringCell.x, neighbouringCell.y]);
+                        CameFrom[neighbouringCell] = currentPosition;
                         queue.Enqueue(neighbouringCell);
                     }
                 }
             }
 
+            if (!CameFrom.ContainsKey(goal))
+            {
+                return path;
+            }
+
+            Vector2Int current = goal;
+            while (current != start)
+            {
+                path.Add(current);
+                current = CameFrom[current];
+            }
+            path.Add(start);
+
+            path.Reverse();
+
             return path;
         }
 
-        private List<Vector2Int> GetNeighbours(GridCell cell, HashSet<GridCell> visited)
+
+        private List<Vector2Int> GetNeighbours(GridCell cell)
         {
             List<Vector2Int> neighbours = new List<Vector2Int>();
 
-            int x = cell.IndexX - 1;
-            int z = cell.IndexY;
-            if (_grid.IsWalkable(x, z) && !visited.Contains(_grid.Cells[x, z]))
+            for (int i = 0; i < NeighbourOffsets.Length; i++)
             {
-                neighbours.Add(new Vector2Int(x, z));
-            }
-
-            x = cell.IndexX + 1;
-            z = cell.IndexY;
-            if (_grid.IsWalkable(x, z) && !visited.Contains(_grid.Cells[x, z]))
-            {
-                neighbours.Add(new Vector2Int(x, z));
-            }
-
-            x = cell.IndexX;
-            z = cell.IndexY - 1;
-            if (_grid.IsWalkable(x, z) && !visited.Contains(_grid.Cells[x, z]))
-            {
-                neighbours.Add(new Vector2Int(x, z));
-            }
-
-            x = cell.IndexX;
-            z = cell.IndexY + 1;
-            if (_grid.IsWalkable(x, z) && !visited.Contains(_grid.Cells[x, z]))
-            {
-                neighbours.Add(new Vector2Int(x, z));
+                Vector2Int currentPosition = new Vector2Int(cell.IndexX, cell.IndexY) + NeighbourOffsets[i];
+                if (_grid.IsWalkable(currentPosition.x, currentPosition.y) && !CameFrom.ContainsKey(currentPosition))
+                {
+                    neighbours.Add(currentPosition);
+                }
             }
 
             return neighbours;

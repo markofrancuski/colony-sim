@@ -130,9 +130,9 @@ FastNoiseLite, više noise mapa (kontinentalnost, vlažnost) i biomi ostaju u Fa
 - Pre A* rešiti: zauzetost nije isto što i neprohodnost. Zidovi blokiraju, a vrata i unutrašnjost zgrade su prohodni (vidi 2.5).
 
 
-**Urađeno:** BFS obilazak sa 4 suseda u `PathFinder` (`GridSystem.Pathfinding`, interfejs `IPathFinder`), koji drži `GridGenerator.PathFinding` i pravi ga ponovo posle regeneracije. `PathPlacerDebug` crta obeležene ćelije (`VisitedCells`).
+**Urađeno:** BFS sa 4 suseda u `PathFinder` (`GridSystem.Pathfinding`, interfejs `IPathFinder`), koji drži `GridGenerator.PathFinding` i pravi ga ponovo posle regeneracije. `CameFrom` rečnik, rani izlaz na cilju, rekonstrukcija putanje, pomeraji suseda u `NeighbourOffsets`. `PathPlacerDebug` na klik postavlja cilj i crta posećene ćelije i putanju.
 
-**Ostalo:** cilj i rekonstrukcija putanje (`GetPath` za sada vraća praznu listu), cene, heuristika, 8 suseda. Sitnice: alokacije u pretrazi, `HashSet<GridCell>` umesto pozicija ili `bool[,]`.
+**Ostalo:** cene, heuristika, 8 suseda. Sitnice: `Queue` i liste se alociraju po pretrazi.
 
 ### 2.3 Kolonista ⬜
 - Jedan agent koji na klik ide do ćelije po A* putanji i prati visinu terena.
