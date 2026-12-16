@@ -122,10 +122,17 @@ FastNoiseLite, više noise mapa (kontinentalnost, vlažnost) i biomi ostaju u Fa
 
 **Sitnice koje su ostale:** polje `BuildingPrefab` se još ne koristi (`Place` pravi `CreatePrimitive` kocku), kocka je do pola u terenu, regeneracija terena ne briše postavljene kocke, a `Plane` vode u sceni ima skalu `1` (za mrežu 128×128 treba `12.8`).
 
-### 2.2 Pathfinding (A*) ⬜
+### 2.2 Pathfinding (A*) 🔄
 - A* po gridu ćelija. Koristi **samo** `IsWalkable` i `GetMovementCost`.
-- Odluka koja tek predstoji: 4 ili 8 suseda, i pravilo za dijagonale pored prepreka.
+- **8 suseda.** Dijagonalni korak košta × 1.414, heuristika je octile, a dijagonala je dozvoljena samo ako su obe bočne ćelije prohodne.
+- Redosled: BFS sa 4 suseda + gizmo putanja → cene (`g`) → heuristika (`h`) → 8 suseda i uglovi → binarni heap po potrebi.
 - Debug: crtanje putanje gizmosima.
+- Pre A* rešiti: zauzetost nije isto što i neprohodnost. Zidovi blokiraju, a vrata i unutrašnjost zgrade su prohodni (vidi 2.5).
+
+
+**Urađeno:** BFS obilazak sa 4 suseda u `PathFinder` (`GridSystem.Pathfinding`, interfejs `IPathFinder`), koji drži `GridGenerator.PathFinding` i pravi ga ponovo posle regeneracije. `PathPlacerDebug` crta obeležene ćelije (`VisitedCells`).
+
+**Ostalo:** cilj i rekonstrukcija putanje (`GetPath` za sada vraća praznu listu), cene, heuristika, 8 suseda. Sitnice: alokacije u pretrazi, `HashSet<GridCell>` umesto pozicija ili `bool[,]`.
 
 ### 2.3 Kolonista ⬜
 - Jedan agent koji na klik ide do ćelije po A* putanji i prati visinu terena.
@@ -136,6 +143,15 @@ FastNoiseLite, više noise mapa (kontinentalnost, vlažnost) i biomi ostaju u Fa
 - Ravnanje: sva 4 ugla ćelije postavljaju se na prosek.
 - Posle izmene: ponovo se klasifikuju pogođene ćelije, ponovo se gradi mesh i ide događaj `OnCellsChanged`.
 - Pathfinding sluša `OnCellsChanged` (npr. iskopan kanal postaje voda, pa se putanja menja).
+
+### 2.5 Zgrade proizvoljne veličine ⬜
+Inspirisano igrom Clockwork Empires (temelj, pa moduli, pa gradnja).
+- Igrač bira **tip zgrade** (npr. baraka) i prevlači **pravougaonik** (npr. 5×9). Tip propisuje minimalnu veličinu i obavezne module (vrata, kreveti).
+- **Zidovi i vrata zauzimaju cele ćelije po obodu**, pa 5×9 ima unutrašnjost 3×7.
+- `CanBuild` se proverava za ceo pravougaonik, a zauzima se sve ili ništa.
+- Gotovi prefabi su samo za male objekte (mašine, bunar, nameštaj).
+- L-oblici (spoj više pravougaonika) su za kasnije.
+- Teren pod celom zgradom treba poravnati (2.4).
 
 ---
 
@@ -174,6 +190,11 @@ Tutorijali i članci koje vredi pročitati pre ili tokom koraka. Agent dodaje no
 - **The Book of Shaders, poglavlje 13: Fractal Brownian Motion** (thebookofshaders.com/13/). Kratko objašnjenje oktava, `lacunarity` i `gain` (= `persistence`) sa primerom koji se menja uživo. Kod je GLSL, ali je petlja ista kao naša. Za korak 3 iz 1.4.
 - **Catlike Coding: Noise** (catlikecoding.com/unity/tutorials/noise/), deo o fraktalnom šumu. Unity/C# tutorijal koji gradi fBm korak po korak i objašnjava normalizaciju zbira amplituda. Za korak 3 iz 1.4.
 - **Inigo Quilez: fBm** (iquilezles.org/articles/fbm/). Napredno: zašto `persistence = 0.5` daje prirodan teren i šta menja drugačija vrednost. Za posle osnovne implementacije.
+
+### Pathfinding (2.2)
+- **Red Blob Games: Introduction to A\*** (redblobgames.com/pathfinding/a-star/introduction.html). BFS → Dijkstra → A* sa interaktivnim primerima. Pročitati pre pisanja koda.
+- **Red Blob Games: Implementation of A\*** (redblobgames.com/pathfinding/a-star/implementation.html). Strukture podataka i rekonstrukcija putanje, sa C# primerom.
+- **Amit's A\* Pages: Heuristics** (theory.stanford.edu/~amitp/GameProgramming/Heuristics.html). Manhattan i octile heuristika, za 4 i 8 suseda.
 
 ### Biomi (Faza 4)
 - **Pretraga: „Whittaker diagram procedural generation“.** Članci i videi o tome kako se tabela temperatura × padavine koristi u proceduralnom generisanju: dve noise mape daju koordinate, a tabela vraća biom. To je osnova našeg plana za Fazu 4. Pozadina: Wikipedia, „Biome“ (Whittaker dijagram).
@@ -220,4 +241,6 @@ Tutorijali i članci koje vredi pročitati pre ili tokom koraka. Agent dodaje no
 | `TerrainRulesSettings` na `GridSystem`, ne u `WorldGenerationPreset` | Pravila kretanja i gradnje nisu pravila generisanja sveta. Prosleđuju se metodama `Grid` kao argument (pravilo 5). |
 | Manje vode: manji `NoiseScale` i viši `MinTerrainHeight` | Nivo vode na krivi je `-Min / (Max - Min)`. Manja frekvencija pravi veća jezera, a viši `Min` pomera nivo vode u rep raspodele, pa je vode manje. |
 | Fleke šljunka i gline su retke | Šljunak i glina su materijal za gradnju i zanat, pa su nalazišta, a ne pozadina. Resursi iz Faze 3 (drvo, kamen, ruda) su objekti i ne zavise od pragova fleka. |
+| Zgrade: pravougaonik koji crta igrač + tip zgrade, ne gotovi modeli | Omogućava zgrade po meri (npr. baraka 5×9), kao u Clockwork Empires. Zidovi zauzimaju cele ćelije, pa pathfinding radi nad istim gridom bez zidova po ivicama. |
+| Pathfinding sa 8 suseda, bez sečenja uglova | Kretanje izgleda prirodnije nego sa 4, a kolonista ne prolazi dijagonalno kroz ugao zida ili litice. |
 | Offseti za fleke iz posebnog `System.Random` (seed hash XOR `PatchSeedSalt`) | Da su izvučeni posle oktava iz istog generatora, promena `OctaveCount` bi premestila sve fleke. |

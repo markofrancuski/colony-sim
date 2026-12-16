@@ -1,8 +1,8 @@
+using GridSystem.Pathfinding;
+using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
-using UnityEngine;
-
 namespace GridSystem
 {
     [RequireComponent(typeof(MeshFilter))]
@@ -39,6 +39,8 @@ namespace GridSystem
         [Tooltip("Play mode only: rebuild the terrain whenever a value changes in the Inspector.")]
         public bool RegenerateOnInspectorChange = true;
         private bool _isRegenerationRequested = false;
+
+        public PathFinder PathFinding { get; private set; }
 
         public void Start()
         {
@@ -134,6 +136,8 @@ namespace GridSystem
 
             GenerateMesh();
             UpdateMesh();
+
+            PathFinding = new PathFinder(Grid);
         }
 
         [field:SerializeField, InspectorReadOnly] public bool IsCellHit { get; private set; } = false;
