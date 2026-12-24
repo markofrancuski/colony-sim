@@ -301,8 +301,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PathPlacerDebug
   IsActive: 1
-  StartPos: {x: 0, y: 0}
-  GoalPos: {x: 63, y: 57}
+  StartPos: {x: 105, y: 21}
+  GoalPos: {x: 0, y: 0}
   GridSystem: {fileID: 0}
 --- !u!1 &410087039
 GameObject:

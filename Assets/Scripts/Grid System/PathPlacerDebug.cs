@@ -30,7 +30,7 @@ namespace GridSystem.Pathfinding
             if (Input.GetMouseButtonUp(0) && GridSystem.IsCellHit)
             {
                 GoalPos = GridSystem.HitCellPosition;
-                _path = GridSystem.PathFinding.GetPath(StartPos, GoalPos);
+                _path = GridSystem.PathFinding.GetPath(StartPos, GoalPos, GridSystem.TerrainRulesSettings);
             }
         }
 

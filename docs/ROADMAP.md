@@ -130,9 +130,14 @@ FastNoiseLite, više noise mapa (kontinentalnost, vlažnost) i biomi ostaju u Fa
 - Pre A* rešiti: zauzetost nije isto što i neprohodnost. Zidovi blokiraju, a vrata i unutrašnjost zgrade su prohodni (vidi 2.5).
 
 
-**Urađeno:** BFS sa 4 suseda u `PathFinder` (`GridSystem.Pathfinding`, interfejs `IPathFinder`), koji drži `GridGenerator.PathFinding` i pravi ga ponovo posle regeneracije. `CameFrom` rečnik, rani izlaz na cilju, rekonstrukcija putanje, pomeraji suseda u `NeighbourOffsets`. `PathPlacerDebug` na klik postavlja cilj i crta posećene ćelije i putanju.
+**Urađeno:**
+- BFS sa 4 suseda u `PathFinder` (`GridSystem.Pathfinding`), koji drži `GridGenerator.PathFinding` i pravi ga ponovo posle regeneracije. `CameFrom` rečnik, rani izlaz na cilju, rekonstrukcija putanje (`ReversePath`), pomeraji suseda u `NeighbourOffsets`. `PathPlacerDebug` na klik postavlja cilj i crta posećene ćelije i putanju.
+- **Cene (Dijkstra):** `GetPath(start, goal, terrainRules)` vodi `costSoFar` (ukupna cena do ćelije) i `frontier` (`List`), a `FindCheapest` uvek vadi ćeliju sa najmanjim `costSoFar`. Cena suseda = `costSoFar[current] + GetMovementCost(susedi)`. Ćelija se prepisuje i ponovo dodaje u `frontier` ako je novi put jeftiniji. Prekid je kad cilj izađe iz `frontier`-a. `GetNeighbours` više ne filtrira posećene ćelije.
+- `IPathFinder` je obrisan (vidi odluke): `PathFinder` je obična klasa.
 
-**Ostalo:** cene, heuristika, 8 suseda. Sitnice: `Queue` i liste se alociraju po pretrazi.
+- **Heuristika (A\*):** `FindCheapest` bira ćeliju sa najmanjim `g + h`, gde je `h` Manhattan razdaljina (`GetManhattanDistance`, za 4 suseda), a `costSoFar` ostaje čist `g`. Potvrđeno u Play modu: obrađuje se znatno manje ćelija nego sa Dijkstrom.
+
+**Ostalo:** 8 suseda (octile heuristika, dijagonala × 1.414, bez sečenja uglova), binarni heap umesto `List` + linearne potrage. Sitnice: `GetNeighbours` i `costSoFar`/`frontier` se alociraju po pretrazi.
 
 ### 2.3 Kolonista ⬜
 - Jedan agent koji na klik ide do ćelije po A* putanji i prati visinu terena.
@@ -172,6 +177,29 @@ Inspirisano igrom Clockwork Empires (temelj, pa moduli, pa gradnja).
 - Teksture i texture splatting umesto čistih boja. Okretanje dijagonale ćelije gde pravi ružan greben.
 - Biranje preseta sveta (`WorldGenerationPreset`, napravljen u 1.4.5) u meniju pre igre, i dodatni preseti po biomima.
 - Stabilan seed za save/load: `int Seed` umesto `string.GetHashCode()`.
+
+---
+
+## Pravac teme (nije finalno) 💡
+
+Radni pravac, **nije doneta odluka**: slobodno se menja ili odbacuje. Ne menja redosled faza i ne programira se pre nego što kolonista hoda (2.3) i teren može da se menja (2.4).
+
+**Ideja:** kolonijski survival u post-apokaliptičnom svetu. Glavna pretnja su **hipnotisani ljudi** (ne klasični zombiji), po uzoru na ulogu koju su u Clockwork Empires imali fish people, ali sa originalnim sadržajem.
+
+- **Izvor:** npr. čudan radio signal koji ljude postepeno preuzima.
+- **Kolonisti mogu da se preokrenu:** duga izloženost, umor ili usamljenost vode u čudno ponašanje (mentalno stanje, sanity).
+- **Izbor igrača:** bivše ljude ubiti, zarobiti ili izlečiti.
+- **Veza sa terenom:** brda zaklanjaju signal, pa su kotline bezbednije, a visoravni rizičnije.
+
+**Šta bi to tražilo od koda:**
+- Zidovi i vrata kao odbrana (2.5, već planirano).
+- Mentalno stanje uz ostale potrebe (Faza 3, utility AI).
+- Ruševine i otpad za sakupljanje (scavenging, Faza 3, resursi na mapi).
+- Borba i zdravlje (novo).
+- Napadi i događaji (event director, novo).
+- Kretanje mnogo neprijatelja odjednom, verovatno polje toka (flow field, novo).
+
+**Pazi već u 2.3:** kretanje po putanji ne vezivati samo za kolonistu, da ga kasnije koristi i neprijatelj.
 
 ---
 
@@ -242,5 +270,7 @@ Tutorijali i članci koje vredi pročitati pre ili tokom koraka. Agent dodaje no
 | Manje vode: manji `NoiseScale` i viši `MinTerrainHeight` | Nivo vode na krivi je `-Min / (Max - Min)`. Manja frekvencija pravi veća jezera, a viši `Min` pomera nivo vode u rep raspodele, pa je vode manje. |
 | Fleke šljunka i gline su retke | Šljunak i glina su materijal za gradnju i zanat, pa su nalazišta, a ne pozadina. Resursi iz Faze 3 (drvo, kamen, ruda) su objekti i ne zavise od pragova fleka. |
 | Zgrade: pravougaonik koji crta igrač + tip zgrade, ne gotovi modeli | Omogućava zgrade po meri (npr. baraka 5×9), kao u Clockwork Empires. Zidovi zauzimaju cele ćelije, pa pathfinding radi nad istim gridom bez zidova po ivicama. |
+| Bez `IPathFinder` interfejsa | Postoji jedna implementacija, a A* je isti algoritam sa heuristikom u istoj klasi. Interfejs je samo duplirao potpis metode. Ako se pojavi druga implementacija (npr. flow field), interfejs se izvuče tada. |
+| Dijkstra: `List` + linearna potraga umesto priority queue | Najmanje koda za učenje algoritma. `FindCheapest` je izolovan, pa se kasnije zameni binarnim heap-om bez izmene petlje. |
 | Pathfinding sa 8 suseda, bez sečenja uglova | Kretanje izgleda prirodnije nego sa 4, a kolonista ne prolazi dijagonalno kroz ugao zida ili litice. |
 | Offseti za fleke iz posebnog `System.Random` (seed hash XOR `PatchSeedSalt`) | Da su izvučeni posle oktava iz istog generatora, promena `OctaveCount` bi premestila sve fleke. |

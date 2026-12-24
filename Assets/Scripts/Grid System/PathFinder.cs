@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace GridSystem.Pathfinding
 {
-    public class PathFinder : IPathFinder
+    public class PathFinder
     {
 
         private static readonly Vector2Int[] NeighbourOffsets = new Vector2Int[]
@@ -27,39 +27,52 @@ namespace GridSystem.Pathfinding
             this._grid = grid;   
         }
 
-        public List<Vector2Int> GetPath(Vector2Int start, Vector2Int goal)
+        // A* alogrithmn
+        public List<Vector2Int> GetPath(Vector2Int start, Vector2Int goal, TerrainRulesSettings terrainRules)
         {
-            Queue<Vector2Int> queue = new Queue<Vector2Int>();
             List<Vector2Int> path = new List<Vector2Int>();
 
+            Dictionary<Vector2Int, float> costSoFar = new Dictionary<Vector2Int, float>();
             CameFrom.Clear();
+
+            List<Vector2Int> frontier = new List<Vector2Int>();
+
+            if (start == goal)
+            {
+                return path;
+            }
 
             if (!_grid.IsWalkable(start.x, start.y) || !_grid.IsWalkable(goal.x, goal.y))
             {
                 return path;
             }
 
-            queue.Enqueue(start);
+            costSoFar.Add(start, 0);
+            frontier.Add(start);
             CameFrom[start] = start;
 
-            while (queue.Count > 0) 
-            { 
-                Vector2Int currentPosition = queue.Dequeue();
 
-                if (currentPosition == goal)
+            while (frontier.Count > 0)
+            {
+                int cheapestCellIndex = 0;
+                Vector2Int cheapestCellPos = FindCheapest(frontier, costSoFar, goal, out cheapestCellIndex);
+                frontier.RemoveAt(cheapestCellIndex);
+                if (cheapestCellPos == goal)
                 {
                     break;
                 }
 
-                if (_grid.IsCellInside(currentPosition.x, currentPosition.y))
+                foreach (var neighbourCell in GetNeighbours(_grid.Cells[cheapestCellPos.x, cheapestCellPos.y]))
                 {
-                    GridCell currentCell = _grid.Cells[currentPosition.x, currentPosition.y];
-
-                    foreach (var neighbouringCell in GetNeighbours(currentCell))
+                    float newCost = _grid.GetMovementCost(neighbourCell.x, neighbourCell.y, terrainRules) + costSoFar[cheapestCellPos];
+     
+                    if (!costSoFar.ContainsKey(neighbourCell) || newCost < costSoFar[neighbourCell])
                     {
-                        CameFrom[neighbouringCell] = currentPosition;
-                        queue.Enqueue(neighbouringCell);
+                        costSoFar[neighbourCell] = newCost;
+                        CameFrom[neighbourCell] = cheapestCellPos;
+                        frontier.Add(neighbourCell);
                     }
+
                 }
             }
 
@@ -68,6 +81,39 @@ namespace GridSystem.Pathfinding
                 return path;
             }
 
+            TraversePath(start, goal, out path);
+
+            return path;
+        }
+
+
+        private float GetManhattanDistance(Vector2Int from, Vector2Int goal)
+        {
+            int deltaX = Mathf.Abs(goal.x - from.x);
+            int deltaZ = Mathf.Abs(goal.y - from.y);
+            return deltaX + deltaZ;
+        }
+        private Vector2Int FindCheapest(List<Vector2Int> list, Dictionary<Vector2Int, float> costSoFar, Vector2Int goal, out int cheapestIndex)
+        {
+            cheapestIndex = 0;
+            float cheapsetCost = costSoFar[list[0]] + GetManhattanDistance(list[0], goal);
+            float fCost = cheapsetCost;
+
+            for (int i = 0; i < list.Count; i++) 
+            {
+                fCost = costSoFar[list[i]] + GetManhattanDistance(list[i], goal);
+                if (fCost < cheapsetCost)
+                {
+                    cheapsetCost = fCost;
+                    cheapestIndex = i;
+                }
+            }
+
+            return list[cheapestIndex];
+        }
+        private void TraversePath(Vector2Int start, Vector2Int goal, out List<Vector2Int> path)
+        {
+            path = new List<Vector2Int>();
             Vector2Int current = goal;
             while (current != start)
             {
@@ -75,13 +121,8 @@ namespace GridSystem.Pathfinding
                 current = CameFrom[current];
             }
             path.Add(start);
-
             path.Reverse();
-
-            return path;
         }
-
-
         private List<Vector2Int> GetNeighbours(GridCell cell)
         {
             List<Vector2Int> neighbours = new List<Vector2Int>();
@@ -89,7 +130,7 @@ namespace GridSystem.Pathfinding
             for (int i = 0; i < NeighbourOffsets.Length; i++)
             {
                 Vector2Int currentPosition = new Vector2Int(cell.IndexX, cell.IndexY) + NeighbourOffsets[i];
-                if (_grid.IsWalkable(currentPosition.x, currentPosition.y) && !CameFrom.ContainsKey(currentPosition))
+                if (_grid.IsWalkable(currentPosition.x, currentPosition.y))
                 {
                     neighbours.Add(currentPosition);
                 }
