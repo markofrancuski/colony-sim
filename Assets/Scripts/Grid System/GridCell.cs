@@ -14,5 +14,6 @@ namespace GridSystem
         {
             return $"Cell [{IndexX}, {IndexY}]\nPos: {Position}\nType:{Type}";
         }
+        public Vector2Int ToCellPos() => new Vector2Int(IndexX, IndexY);
     }
 }

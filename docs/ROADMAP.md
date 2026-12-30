@@ -137,7 +137,9 @@ FastNoiseLite, više noise mapa (kontinentalnost, vlažnost) i biomi ostaju u Fa
 
 - **Heuristika (A\*):** `FindCheapest` bira ćeliju sa najmanjim `g + h`, gde je `h` Manhattan razdaljina (`GetManhattanDistance`, za 4 suseda), a `costSoFar` ostaje čist `g`. Potvrđeno u Play modu: obrađuje se znatno manje ćelija nego sa Dijkstrom.
 
-**Ostalo:** 8 suseda (octile heuristika, dijagonala × 1.414, bez sečenja uglova), binarni heap umesto `List` + linearne potrage. Sitnice: `GetNeighbours` i `costSoFar`/`frontier` se alociraju po pretrazi.
+- **8 suseda:** dijagonale u `NeighbourOffsets`, dijagonalni korak × 1.414 (`DiagonalCostMultiplier`), `GetOctileDistance` kao heuristika. `GetNeighbours` pušta dijagonalu samo ako su obe bočne ćelije prohodne.
+
+**Ostalo (po potrebi):** binarni heap umesto `List` + linearne potrage. Sitnice: `GetNeighbours` i `costSoFar`/`frontier` se alociraju po pretrazi.
 
 ### 2.3 Kolonista ⬜
 - Jedan agent koji na klik ide do ćelije po A* putanji i prati visinu terena.

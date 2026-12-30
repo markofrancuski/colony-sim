@@ -5,13 +5,19 @@ namespace GridSystem.Pathfinding
 {
     public class PathFinder
     {
-
+        private const float DiagonalCostMultiplier = 1.414f;
+        
         private static readonly Vector2Int[] NeighbourOffsets = new Vector2Int[]
         {
             Vector2Int.left,
             Vector2Int.right,
             Vector2Int.down,
             Vector2Int.up,
+            Vector2Int.left + Vector2Int.down, // (-1, -1)
+            Vector2Int.left + Vector2Int.up, // (-1, 1)
+            Vector2Int.right + Vector2Int.down, // (1, -1)
+            Vector2Int.right + Vector2Int.up, // (1, 1)
+
         };
 
         private Grid _grid;
@@ -64,8 +70,12 @@ namespace GridSystem.Pathfinding
 
                 foreach (var neighbourCell in GetNeighbours(_grid.Cells[cheapestCellPos.x, cheapestCellPos.y]))
                 {
-                    float newCost = _grid.GetMovementCost(neighbourCell.x, neighbourCell.y, terrainRules) + costSoFar[cheapestCellPos];
-     
+                    float stepCost = _grid.GetMovementCost(neighbourCell.x, neighbourCell.y, terrainRules);
+                    bool isDiagonal = IsDiagonal(cheapestCellPos, neighbourCell);
+                    stepCost *= isDiagonal ? DiagonalCostMultiplier : 1f;
+
+                    float newCost = stepCost + costSoFar[cheapestCellPos];
+
                     if (!costSoFar.ContainsKey(neighbourCell) || newCost < costSoFar[neighbourCell])
                     {
                         costSoFar[neighbourCell] = newCost;
@@ -86,22 +96,23 @@ namespace GridSystem.Pathfinding
             return path;
         }
 
-
-        private float GetManhattanDistance(Vector2Int from, Vector2Int goal)
+        private float GetOctileDistance(Vector2Int from, Vector2Int goal)
         {
             int deltaX = Mathf.Abs(goal.x - from.x);
             int deltaZ = Mathf.Abs(goal.y - from.y);
-            return deltaX + deltaZ;
+            float diagonalStep = Mathf.Min(deltaX, deltaZ);
+            float straightSteps = Mathf.Max(deltaX, deltaZ) - diagonalStep;
+            return straightSteps + diagonalStep * DiagonalCostMultiplier;
         }
         private Vector2Int FindCheapest(List<Vector2Int> list, Dictionary<Vector2Int, float> costSoFar, Vector2Int goal, out int cheapestIndex)
         {
             cheapestIndex = 0;
-            float cheapsetCost = costSoFar[list[0]] + GetManhattanDistance(list[0], goal);
+            float cheapsetCost = costSoFar[list[0]] + GetOctileDistance(list[0], goal);
             float fCost = cheapsetCost;
 
             for (int i = 0; i < list.Count; i++) 
             {
-                fCost = costSoFar[list[i]] + GetManhattanDistance(list[i], goal);
+                fCost = costSoFar[list[i]] + GetOctileDistance(list[i], goal);
                 if (fCost < cheapsetCost)
                 {
                     cheapsetCost = fCost;
@@ -123,17 +134,34 @@ namespace GridSystem.Pathfinding
             path.Add(start);
             path.Reverse();
         }
+        private bool IsDiagonal(Vector2Int current, Vector2Int neighbour)
+        {
+            return current.x != neighbour.x && current.y != neighbour.y;
+        }
         private List<Vector2Int> GetNeighbours(GridCell cell)
         {
             List<Vector2Int> neighbours = new List<Vector2Int>();
 
+            Vector2Int cellPos = cell.ToCellPos();
             for (int i = 0; i < NeighbourOffsets.Length; i++)
             {
-                Vector2Int currentPosition = new Vector2Int(cell.IndexX, cell.IndexY) + NeighbourOffsets[i];
-                if (_grid.IsWalkable(currentPosition.x, currentPosition.y))
+                Vector2Int offset = NeighbourOffsets[i];
+                Vector2Int currentPosition = cellPos + offset;
+
+                if (!_grid.IsWalkable(currentPosition))
                 {
-                    neighbours.Add(currentPosition);
+                    continue;
                 }
+
+                if (offset.x != 0 && offset.y != 0)
+                {
+                    bool sideCellsWalkable = _grid.IsWalkable(cellPos + new Vector2Int(offset.x, 0)) && _grid.IsWalkable(cellPos + new Vector2Int(0, offset.y));
+                    if (!sideCellsWalkable)
+                    {
+                        continue;
+                    }
+                }
+                neighbours.Add(currentPosition);
             }
 
             return neighbours;

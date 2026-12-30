@@ -142,6 +142,11 @@ namespace GridSystem
             return cellX >= 0 && cellX < Size.x && cellZ >= 0 && cellZ < Size.y;
         }
 
+
+        public bool IsWalkable(Vector2Int pos)
+        {
+            return IsWalkable(pos.x, pos.y);
+        }
         public bool IsWalkable(int x, int z)
         {
             if (!IsCellInside(x,z))
